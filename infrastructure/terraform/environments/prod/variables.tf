@@ -11,9 +11,9 @@ variable "app_name" {
 }
 
 variable "solution_stack_name" {
-  description = "Elastic Beanstalk Node.js platform solution stack"
+  description = "Optional Elastic Beanstalk Node.js platform solution stack override (auto-resolves latest AL2023 Node.js 20 when empty)"
   type        = string
-  default     = "64bit Amazon Linux 2023 v6.11.6 running Node.js 20"
+  default     = ""
 }
 
 variable "instance_type" {

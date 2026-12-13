@@ -34,7 +34,15 @@ resource "aws_elastic_beanstalk_application_version" "bootstrap" {
   tags = var.tags
 }
 
+data "aws_elastic_beanstalk_solution_stack" "nodejs_20" {
+  count = var.solution_stack_name == "" ? 1 : 0
+
+  most_recent = true
+  name_regex  = "^64bit Amazon Linux 2023 .* running Node\\.js 20$"
+}
+
 locals {
+  resolved_solution_stack = var.solution_stack_name != "" ? var.solution_stack_name : data.aws_elastic_beanstalk_solution_stack.nodejs_20[0].name
   slots = {
     blue = {
       initial_cname_prefix = "${var.app_name}-prod"
@@ -52,7 +60,7 @@ resource "aws_elastic_beanstalk_environment" "slot" {
 
   name                = "${var.app_name}-${each.key}"
   application         = aws_elastic_beanstalk_application.this.name
-  solution_stack_name = var.solution_stack_name
+  solution_stack_name = local.resolved_solution_stack
   tier                = "WebServer"
   cname_prefix        = each.value.initial_cname_prefix
   version_label       = length(aws_elastic_beanstalk_application_version.bootstrap) > 0 ? aws_elastic_beanstalk_application_version.bootstrap[0].name : null
@@ -62,7 +70,8 @@ resource "aws_elastic_beanstalk_environment" "slot" {
   lifecycle {
     ignore_changes = [
       version_label,
-      cname_prefix
+      cname_prefix,
+      solution_stack_name
     ]
   }
 

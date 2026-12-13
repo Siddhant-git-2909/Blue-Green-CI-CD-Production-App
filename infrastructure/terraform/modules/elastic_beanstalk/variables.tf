@@ -4,8 +4,9 @@ variable "app_name" {
 }
 
 variable "solution_stack_name" {
-  description = "Elastic Beanstalk solution stack name"
+  description = "Optional Elastic Beanstalk solution stack name override (auto-resolves latest AL2023 Node.js 20 when empty)"
   type        = string
+  default     = ""
 }
 
 variable "instance_type" {
