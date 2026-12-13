@@ -52,7 +52,7 @@ try {
                     $batch = $objectsToDelete[$i..$end]
                     $payloadFile = [System.IO.Path]::GetTempFileName()
                     try {
-                        $payload = @{ Objects = $batch; Quiet = $true } | ConvertTo-Json -Depth 4 -Compress
+                        $payload = @{ Objects = @($batch); Quiet = $true } | ConvertTo-Json -Depth 4 -Compress
                         [System.IO.File]::WriteAllText($payloadFile, $payload, $utf8NoBom)
                         aws s3api delete-objects --bucket $bucket --delete "file://$payloadFile" | Out-Null
                     } finally {
@@ -65,7 +65,7 @@ try {
     }
 
     Write-Host "=== Running terraform destroy in environments/prod ===" -ForegroundColor Cyan
-    terraform destroy -auto-approve -input=false
+    terraform destroy -auto-approve "-input=false"
     if ($LASTEXITCODE -ne 0) { throw "terraform destroy failed." }
     Write-Host "[SUCCESS] Production Blue-Green AWS resources destroyed." -ForegroundColor Green
 } finally {
