@@ -149,9 +149,16 @@ try {
     terraform apply -auto-approve "-input=false" "-var=aws_region=$AwsRegion"
     if ($LASTEXITCODE -ne 0) { throw "Bootstrap terraform apply failed." }
 
-    $backendSnippet = terraform output -raw backend_config_snippet
+    $bootOut = terraform output -json | ConvertFrom-Json
+    $backendContent = @"
+bucket         = "$($bootOut.state_bucket_name.value)"
+key            = "prod/terraform.tfstate"
+region         = "$AwsRegion"
+dynamodb_table = "$($bootOut.lock_table_name.value)"
+encrypt        = true
+"@
     $backendHclPath = Join-Path $ProdDir "backend.hcl"
-    Write-Utf8NoBom -Path $backendHclPath -Content ($backendSnippet.TrimEnd() + "`n")
+    Write-Utf8NoBom -Path $backendHclPath -Content ($backendContent + "`n")
     Write-Host "Wrote $backendHclPath" -ForegroundColor Green
 } finally {
     Pop-Location
