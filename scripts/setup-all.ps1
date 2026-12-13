@@ -165,8 +165,12 @@ if ([string]::IsNullOrWhiteSpace($solutionStack)) {
 Write-Host "EB Solution Stack : $solutionStack" -ForegroundColor Green
 
 Write-Host "`n=== 3. Packaging Initial Application Bundle ===" -ForegroundColor Cyan
-& (Join-Path $PSScriptRoot "package-app.ps1") -Version "1.0.0" -GitSha "bootstrap"
 $bootstrapZip = (Join-Path $RootDir "dist\app-1.0.0-bootstrap.zip") -replace '\\', '/'
+if (-not (Test-Path $bootstrapZip)) {
+    & (Join-Path $PSScriptRoot "package-app.ps1") -Version "1.0.0" -GitSha "bootstrap"
+} else {
+    Write-Host "Reusing existing bootstrap bundle: $bootstrapZip" -ForegroundColor Gray
+}
 
 Write-Host "`n=== 4. Bootstrapping Terraform Remote State (S3 + DynamoDB) ===" -ForegroundColor Cyan
 Push-Location $BootstrapDir
@@ -238,6 +242,42 @@ try {
                 Write-Host "Importing existing EB environment '$envName' ($($ebEnv.EnvironmentId)) into Terraform state..." -ForegroundColor Yellow
                 terraform import "-input=false" "-var=bootstrap_artifact_path=$bootstrapZip" $addrEscaped $ebEnv.EnvironmentId
                 if ($LASTEXITCODE -ne 0) { throw "Failed to import existing EB environment $envName." }
+            }
+        }
+    }
+
+    # If the target bootstrap version already exists in EB and existing environments point to an older version (e.g. bootstrap-v1),
+    # move environments onto the new version first so Terraform can cleanly remove any deposed version.
+    $zipMd5 = (Get-FileHash -Path $bootstrapZip -Algorithm MD5).Hash.ToLower().Substring(0, 8)
+    $expectedVersionLabel = "$AppName-bootstrap-$zipMd5"
+    $verExists = aws elasticbeanstalk describe-application-versions --application-name $AppName --version-labels $expectedVersionLabel --region $AwsRegion --query "ApplicationVersions[0].VersionLabel" --output text 2>$null
+    if ($LASTEXITCODE -eq 0 -and $verExists -eq $expectedVersionLabel) {
+        $updatedAny = $false
+        foreach ($slot in @("blue", "green")) {
+            $envName = "$AppName-$slot"
+            $descRaw = aws elasticbeanstalk describe-environments --application-name $AppName --environment-names $envName --region $AwsRegion --no-include-deleted --output json 2>$null
+            if ($LASTEXITCODE -eq 0 -and -not [string]::IsNullOrWhiteSpace($descRaw)) {
+                $ebEnv = ($descRaw | ConvertFrom-Json).Environments | Where-Object { $_.Status -ne "Terminated" -and $_.Status -ne "Terminating" } | Select-Object -First 1
+                if ($ebEnv -and ($ebEnv.VersionLabel -ne $expectedVersionLabel -or $ebEnv.Health -ne "Green")) {
+                    Write-Host "Updating '$envName' to '$expectedVersionLabel' before Terraform cleanup..." -ForegroundColor Yellow
+                    aws elasticbeanstalk update-environment --application-name $AppName --environment-name $envName --version-label $expectedVersionLabel --region $AwsRegion | Out-Null
+                    if ($LASTEXITCODE -ne 0) { throw "Failed to update EB environment $envName." }
+                    $updatedAny = $true
+                }
+            }
+        }
+        if ($updatedAny) {
+            $deadline = (Get-Date).AddMinutes(8)
+            while ((Get-Date) -lt $deadline) {
+                $envs = (aws elasticbeanstalk describe-environments --application-name $AppName --region $AwsRegion --no-include-deleted --output json | ConvertFrom-Json).Environments | Where-Object { $_.Status -ne "Terminated" -and $_.Status -ne "Terminating" }
+                $summary = ($envs | ForEach-Object { "$($_.EnvironmentName)=$($_.Status)/$($_.Health)" }) -join ", "
+                Write-Host "[WAIT] $summary" -ForegroundColor Gray
+                $notReady = @($envs | Where-Object { $_.Status -ne "Ready" -or $_.Health -ne "Green" })
+                if ($envs.Count -ge 2 -and $notReady.Count -eq 0) {
+                    Write-Host "[SUCCESS] Both Blue and Green environments are Ready & Green!" -ForegroundColor Green
+                    break
+                }
+                Start-Sleep -Seconds 15
             }
         }
     }
