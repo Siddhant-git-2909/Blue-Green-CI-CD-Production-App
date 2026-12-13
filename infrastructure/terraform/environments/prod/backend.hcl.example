@@ -1,0 +1,6 @@
+# Copy to backend.hcl (ignored by Git) after running infrastructure/terraform/bootstrap
+bucket         = "bluegreen-prod-app-tfstate-123456789012"
+key            = "prod/terraform.tfstate"
+region         = "us-east-1"
+dynamodb_table = "bluegreen-prod-app-tf-locks"
+encrypt        = true

@@ -1,0 +1,110 @@
+name: CD - Blue-Green Elastic Beanstalk Deployment
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "application/**"
+      - "scripts/**"
+      - ".github/workflows/deploy.yml"
+  workflow_dispatch:
+    inputs:
+      app_version:
+        description: "Optional semantic version override (defaults to application/package.json version)"
+        required: false
+        default: ""
+
+# Prevent concurrent production deployments from colliding on CNAME swaps or EB updates
+concurrency:
+  group: production-blue-green-deploy
+  cancel-in-progress: false
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Validate & Package Release
+    runs-on: ubuntu-latest
+    outputs:
+      app_version: ${{ steps.meta.outputs.app_version }}
+      git_sha: ${{ steps.meta.outputs.git_sha }}
+      artifact_name: ${{ steps.meta.outputs.artifact_name }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: application/package-lock.json
+
+      - name: Install, lint, test & security audit
+        working-directory: application
+        run: |
+          npm ci
+          npm run lint
+          npm test
+          npm audit --omit=dev --audit-level=high
+
+      - name: Package versioned release bundle
+        id: meta
+        run: |
+          chmod +x scripts/package-app.sh
+          PKG_VERSION=$(node -p "require('./application/package.json').version")
+          APP_VERSION="${{ inputs.app_version }}"
+          if [ -z "${APP_VERSION}" ]; then
+            APP_VERSION="${PKG_VERSION}"
+          fi
+          SHORT_SHA="${GITHUB_SHA::7}"
+          ARTIFACT_PATH=$(./scripts/package-app.sh "${APP_VERSION}" "${SHORT_SHA}")
+          echo "app_version=${APP_VERSION}" >> "$GITHUB_OUTPUT"
+          echo "git_sha=${SHORT_SHA}" >> "$GITHUB_OUTPUT"
+          echo "artifact_name=$(basename "${ARTIFACT_PATH}")" >> "$GITHUB_OUTPUT"
+
+      - name: Upload release bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: eb-release-bundle
+          path: dist/${{ steps.meta.outputs.artifact_name }}
+          retention-days: 14
+
+  deploy-blue-green:
+    name: Blue-Green Deploy & Promote
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    environment: production
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download release bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: eb-release-bundle
+          path: dist
+
+      - name: Configure AWS credentials via GitHub OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION || 'us-east-1' }}
+          role-session-name: gh-bluegreen-deploy-${{ github.run_number }}
+
+      - name: Run Blue-Green deployment, validation, swap & auto-rollback
+        env:
+          APP_NAME: ${{ vars.EB_APP_NAME || 'bluegreen-prod-app' }}
+          AWS_REGION: ${{ vars.AWS_REGION || 'us-east-1' }}
+          ARTIFACTS_BUCKET: ${{ vars.ARTIFACTS_S3_BUCKET }}
+          ARTIFACT_PATH: dist/${{ needs.build-and-test.outputs.artifact_name }}
+          APP_VERSION: ${{ needs.build-and-test.outputs.app_version }}
+          GIT_SHA: ${{ needs.build-and-test.outputs.git_sha }}
+          METRICS_AUTH_TOKEN: ${{ secrets.METRICS_AUTH_TOKEN }}
+        run: |
+          chmod +x scripts/*.sh
+          ./scripts/deploy-blue-green.sh

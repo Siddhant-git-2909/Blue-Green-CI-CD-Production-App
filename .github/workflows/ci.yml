@@ -1,0 +1,61 @@
+name: CI - Lint, Test, Security & Package
+
+on:
+  pull_request:
+    branches: ["**"]
+  push:
+    branches: ["main", "develop"]
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: Build, Test, Audit & Package
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: application
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: application/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run linter
+        run: npm run lint
+
+      - name: Run automated tests
+        run: npm test
+
+      - name: Run dependency vulnerability audit
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Package versioned Elastic Beanstalk artifact
+        working-directory: .
+        run: |
+          chmod +x scripts/package-app.sh
+          APP_VERSION=$(node -p "require('./application/package.json').version")
+          SHORT_SHA="${GITHUB_SHA::7}"
+          ARTIFACT_PATH=$(./scripts/package-app.sh "${APP_VERSION}" "${SHORT_SHA}")
+          echo "ARTIFACT_PATH=${ARTIFACT_PATH}" >> "$GITHUB_ENV"
+
+      - name: Verify Docker image build
+        run: docker build -t blue-green-app:ci .
+
+      - name: Upload packaged artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: eb-release-bundle
+          path: ${{ env.ARTIFACT_PATH }}
+          retention-days: 7

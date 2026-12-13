@@ -1,0 +1,38 @@
+groups:
+  - name: application_alerts
+    rules:
+      - alert: ApplicationDown
+        expr: app_health_status == 0 or up{job="bluegreen-web-app"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Application health check failing"
+          description: "The application target {{ $labels.instance }} is reporting unhealthy or unreachable."
+
+      - alert: HighHttpErrorRate
+        expr: |
+          (
+            sum(rate(http_errors_total[5m]))
+            /
+            clamp_min(sum(rate(http_requests_total[5m])), 0.001)
+          ) > 0.05
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "HTTP error rate exceeded 5%"
+          description: "More than 5% of requests resulted in 4xx/5xx responses over the last 5 minutes."
+
+      - alert: HighRequestLatencyP95
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum by (le) (rate(http_request_duration_seconds_bucket[5m]))
+          ) > 0.5
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High P95 request latency (>500ms)"
+          description: "95th percentile HTTP latency exceeded 500ms for 2 minutes."

@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: "BlueGreenApp"
+    orgId: 1
+    folder: "Blue-Green Observability"
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 15
+    options:
+      path: /var/lib/grafana/dashboards
