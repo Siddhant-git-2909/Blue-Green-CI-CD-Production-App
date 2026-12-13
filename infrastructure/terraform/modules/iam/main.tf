@@ -126,6 +126,11 @@ resource "aws_iam_role" "github_deploy" {
   tags = var.tags
 }
 
+resource "aws_iam_role_policy_attachment" "github_deploy_eb_managed" {
+  role       = aws_iam_role.github_deploy.name
+  policy_arn = "arn:aws:iam::aws:policy/AdministratorAccess-AWSElasticBeanstalk"
+}
+
 resource "aws_iam_role_policy" "github_deploy_least_privilege" {
   name = "${var.app_name}-github-deploy-policy"
   role = aws_iam_role.github_deploy.id
