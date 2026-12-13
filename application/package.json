@@ -1,6 +1,6 @@
 {
   "name": "blue-green-production-app",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Production-ready Node.js web application for Blue-Green CI/CD on AWS Elastic Beanstalk",
   "main": "src/server.js",
   "scripts": {
