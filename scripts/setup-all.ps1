@@ -216,12 +216,66 @@ try {
     terraform init -reconfigure "-input=false" "-backend-config=backend.hcl"
     if ($LASTEXITCODE -ne 0) { throw "Prod terraform init failed." }
 
+    # Reconcile existing EB environments (e.g., if a previous run tainted or failed mid-create)
+    $stateList = @(terraform state list 2>$null)
+    foreach ($slot in @("blue", "green")) {
+        $addrPlain = "module.elastic_beanstalk.aws_elastic_beanstalk_environment.slot[`"$slot`"]"
+        $addrEscaped = "module.elastic_beanstalk.aws_elastic_beanstalk_environment.slot[\`"$slot\`"]"
+        $envName = "$AppName-$slot"
+        $descRaw = aws elasticbeanstalk describe-environments --application-name $AppName --environment-names $envName --region $AwsRegion --no-include-deleted --output json 2>$null
+        $ebEnv = $null
+        if ($LASTEXITCODE -eq 0 -and -not [string]::IsNullOrWhiteSpace($descRaw)) {
+            $ebEnv = ($descRaw | ConvertFrom-Json).Environments | Where-Object { $_.Status -ne "Terminated" -and $_.Status -ne "Terminating" } | Select-Object -First 1
+        }
+
+        if ($ebEnv) {
+            if ($stateList -contains $addrPlain) {
+                if (terraform state show $addrEscaped | Select-String -Pattern "\(tainted\)" -Quiet) {
+                    Write-Host "Untainting existing EB environment '$envName' in Terraform state..." -ForegroundColor Yellow
+                    terraform untaint $addrEscaped | Out-Null
+                }
+            } else {
+                Write-Host "Importing existing EB environment '$envName' ($($ebEnv.EnvironmentId)) into Terraform state..." -ForegroundColor Yellow
+                terraform import "-input=false" "-var=bootstrap_artifact_path=$bootstrapZip" $addrEscaped $ebEnv.EnvironmentId
+                if ($LASTEXITCODE -ne 0) { throw "Failed to import existing EB environment $envName." }
+            }
+        }
+    }
+
     terraform apply -auto-approve "-input=false" "-var=bootstrap_artifact_path=$bootstrapZip"
     if ($LASTEXITCODE -ne 0) { throw "Prod terraform apply failed." }
 
     $tfOut = terraform output -json | ConvertFrom-Json
 } finally {
     Pop-Location
+}
+
+# Ensure both Blue & Green slots are running the latest POSIX bootstrap bundle and reach Green health
+$zipMd5 = (Get-FileHash -Path $bootstrapZip -Algorithm MD5).Hash.ToLower().Substring(0, 8)
+$expectedVersionLabel = "$AppName-bootstrap-$zipMd5"
+Write-Host "`n=== 6b. Verifying Both Blue & Green Environments Are Healthy ($expectedVersionLabel) ===" -ForegroundColor Cyan
+
+foreach ($slot in @("blue", "green")) {
+    $envName = "$AppName-$slot"
+    $envInfo = (aws elasticbeanstalk describe-environments --application-name $AppName --environment-names $envName --region $AwsRegion --no-include-deleted --output json | ConvertFrom-Json).Environments[0]
+    if ($envInfo.VersionLabel -ne $expectedVersionLabel -or $envInfo.Health -ne "Green") {
+        Write-Host "Updating '$envName' (current: version=$($envInfo.VersionLabel), health=$($envInfo.Health)) to '$expectedVersionLabel'..." -ForegroundColor Yellow
+        aws elasticbeanstalk update-environment --application-name $AppName --environment-name $envName --version-label $expectedVersionLabel --region $AwsRegion | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "Failed to update EB environment $envName." }
+    }
+}
+
+$deadline = (Get-Date).AddMinutes(8)
+while ((Get-Date) -lt $deadline) {
+    $envs = (aws elasticbeanstalk describe-environments --application-name $AppName --region $AwsRegion --no-include-deleted --output json | ConvertFrom-Json).Environments | Where-Object { $_.Status -ne "Terminated" -and $_.Status -ne "Terminating" }
+    $summary = ($envs | ForEach-Object { "$($_.EnvironmentName)=$($_.Status)/$($_.Health)" }) -join ", "
+    Write-Host "[WAIT] $summary" -ForegroundColor Gray
+    $notReady = @($envs | Where-Object { $_.Status -ne "Ready" -or $_.Health -ne "Green" })
+    if ($envs.Count -ge 2 -and $notReady.Count -eq 0) {
+        Write-Host "[SUCCESS] Both Blue and Green environments are Ready & Green!" -ForegroundColor Green
+        break
+    }
+    Start-Sleep -Seconds 15
 }
 
 $deployRoleArn = $tfOut.github_deploy_role_arn.value
