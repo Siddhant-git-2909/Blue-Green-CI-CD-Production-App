@@ -147,12 +147,27 @@ resource "aws_iam_role_policy" "github_deploy_least_privilege" {
         ]
       },
       {
+        # Elastic Beanstalk reads platform/environment metadata from regional elasticbeanstalk-* buckets
+        Sid    = "ElasticBeanstalkManagedBucketsRead"
+        Effect = "Allow"
+        Action = [
+          "s3:GetObject",
+          "s3:ListBucket",
+          "s3:PutObject"
+        ]
+        Resource = [
+          "arn:aws:s3:::elasticbeanstalk-*",
+          "arn:aws:s3:::elasticbeanstalk-*/*"
+        ]
+      },
+      {
         Sid    = "ElasticBeanstalkAppAndEnvMutations"
         Effect = "Allow"
         Action = [
           "elasticbeanstalk:CreateApplicationVersion",
           "elasticbeanstalk:UpdateEnvironment",
-          "elasticbeanstalk:SwapEnvironmentCNAMEs"
+          "elasticbeanstalk:SwapEnvironmentCNAMEs",
+          "elasticbeanstalk:RestartAppServer"
         ]
         Resource = [
           "arn:aws:elasticbeanstalk:${local.region}:${local.account_id}:application/${var.app_name}",
@@ -166,9 +181,11 @@ resource "aws_iam_role_policy" "github_deploy_least_privilege" {
         Action = [
           "elasticbeanstalk:DescribeEnvironments",
           "elasticbeanstalk:DescribeApplicationVersions",
+          "elasticbeanstalk:DescribeConfigurationSettings",
           "elasticbeanstalk:DescribeEvents",
           "elasticbeanstalk:DescribeEnvironmentHealth",
           "elasticbeanstalk:DescribeInstancesHealth",
+          "elasticbeanstalk:CheckDNSAvailability",
           "elasticbeanstalk:ValidateConfigurationSettings"
         ]
         Resource = "*"
@@ -177,14 +194,12 @@ resource "aws_iam_role_policy" "github_deploy_least_privilege" {
         Sid    = "SupportingReadPermissionsForEBDeploy"
         Effect = "Allow"
         Action = [
-          "ec2:DescribeInstances",
-          "ec2:DescribeSecurityGroups",
-          "ec2:DescribeSubnets",
-          "ec2:DescribeVpcs",
-          "elasticloadbalancing:DescribeLoadBalancers",
-          "elasticloadbalancing:DescribeTargetGroups",
-          "elasticloadbalancing:DescribeTargetHealth",
-          "autoscaling:DescribeAutoScalingGroups",
+          "ec2:Describe*",
+          "elasticloadbalancing:Describe*",
+          "autoscaling:Describe*",
+          "cloudformation:Describe*",
+          "cloudformation:GetTemplate",
+          "cloudformation:UpdateStack",
           "cloudwatch:GetMetricStatistics",
           "logs:FilterLogEvents"
         ]

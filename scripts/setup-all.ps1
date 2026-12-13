@@ -1,0 +1,248 @@
+<#
+.SYNOPSIS
+  One-command setup for AWS remote state, Blue-Green Elastic Beanstalk infrastructure,
+  and GitHub Actions repository variables/environments.
+#>
+[CmdletBinding()]
+param(
+    [string]$AwsRegion = "",
+    [string]$AppName = "",
+    [string]$GitHubOrg = "",
+    [string]$GitHubRepo = "",
+    [string]$GitHubToken = $env:GITHUB_TOKEN,
+    [switch]$AutoApprove
+)
+
+$ErrorActionPreference = "Stop"
+
+$RootDir = Split-Path -Parent $PSScriptRoot
+$BootstrapDir = Join-Path $RootDir "infrastructure\terraform\bootstrap"
+$ProdDir = Join-Path $RootDir "infrastructure\terraform\environments\prod"
+
+function Require-Command {
+    param([string]$Name)
+    if (-not (Get-Command $Name -ErrorAction SilentlyContinue)) {
+        throw "Required tool '$Name' was not found on PATH. Install it and re-run."
+    }
+}
+
+function Write-Utf8NoBom {
+    param([string]$Path, [string]$Content)
+    $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+    [System.IO.File]::WriteAllText($Path, $Content, $utf8NoBom)
+}
+
+function Set-GitHubVariable {
+    param(
+        [string]$Owner,
+        [string]$Repo,
+        [string]$Name,
+        [string]$Value,
+        [hashtable]$Headers
+    )
+    $baseUri = "https://api.github.com/repos/$Owner/$Repo/actions/variables"
+    $body = (@{ name = $Name; value = $Value } | ConvertTo-Json -Compress)
+
+    try {
+        Invoke-RestMethod -Method Patch -Uri "$baseUri/$Name" -Headers $Headers -Body $body -ContentType "application/json" | Out-Null
+        Write-Host "  Updated GitHub variable: $Name" -ForegroundColor Green
+    } catch {
+        $statusCode = $_.Exception.Response.StatusCode.value__
+        if ($statusCode -eq 404) {
+            Invoke-RestMethod -Method Post -Uri $baseUri -Headers $Headers -Body $body -ContentType "application/json" | Out-Null
+            Write-Host "  Created GitHub variable: $Name" -ForegroundColor Green
+        } else {
+            throw
+        }
+    }
+}
+
+function Ensure-GitHubEnvironment {
+    param(
+        [string]$Owner,
+        [string]$Repo,
+        [string]$EnvironmentName,
+        [hashtable]$Headers
+    )
+    $uri = "https://api.github.com/repos/$Owner/$Repo/environments/$EnvironmentName"
+    Invoke-RestMethod -Method Put -Uri $uri -Headers $Headers -Body "{}" -ContentType "application/json" | Out-Null
+    Write-Host "  Ensured GitHub environment: $EnvironmentName" -ForegroundColor Green
+}
+
+Write-Host "=== 1. Checking Prerequisites & AWS Identity ===" -ForegroundColor Cyan
+Require-Command "aws"
+Require-Command "terraform"
+Require-Command "node"
+
+$callerJson = aws sts get-caller-identity --output json 2>&1
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "[ERROR] AWS CLI is not authenticated. Run 'aws configure' first and then re-run this script." -ForegroundColor Red
+    exit 1
+}
+$caller = $callerJson | ConvertFrom-Json
+$accountId = $caller.Account
+Write-Host "AWS Account : $accountId ($($caller.Arn))" -ForegroundColor Gray
+
+if ([string]::IsNullOrWhiteSpace($AwsRegion)) {
+    $configuredRegion = (aws configure get region 2>$null)
+    $AwsRegion = if ([string]::IsNullOrWhiteSpace($configuredRegion)) { "us-east-1" } else { $configuredRegion.Trim() }
+}
+
+if ([string]::IsNullOrWhiteSpace($AppName)) {
+    $suffix = $accountId.Substring([Math]::Max(0, $accountId.Length - 6))
+    $AppName = "bluegreen-$suffix"
+}
+
+# Detect GitHub owner/repo from git remote origin when available
+$remoteUrl = (git -C $RootDir remote get-url origin 2>$null)
+if ($remoteUrl -match "github\.com[:/]([^/]+)/([^/.]+?)(\.git)?$") {
+    if ([string]::IsNullOrWhiteSpace($GitHubOrg)) { $GitHubOrg = $Matches[1] }
+    if ([string]::IsNullOrWhiteSpace($GitHubRepo)) { $GitHubRepo = $Matches[2] }
+}
+if ([string]::IsNullOrWhiteSpace($GitHubOrg)) {
+    $gitUser = (git config --global user.name 2>$null)
+    $GitHubOrg = if ([string]::IsNullOrWhiteSpace($gitUser)) { "your-github-username" } else { $gitUser.Trim() }
+}
+if ([string]::IsNullOrWhiteSpace($GitHubRepo)) {
+    $GitHubRepo = Split-Path -Leaf $RootDir
+}
+
+Write-Host "AWS Region  : $AwsRegion" -ForegroundColor Gray
+Write-Host "App Name    : $AppName" -ForegroundColor Gray
+Write-Host "GitHub Repo : $GitHubOrg/$GitHubRepo" -ForegroundColor Gray
+
+if (-not $AutoApprove) {
+    Write-Host "`n[COST NOTICE] This will provision AWS S3, DynamoDB, IAM OIDC, and 2 Elastic Beanstalk environments (t3.micro + ALB)." -ForegroundColor Yellow
+    $confirm = Read-Host "Proceed with AWS provisioning? (yes/no)"
+    if ($confirm -ne "yes") {
+        Write-Host "Aborted. No AWS resources were created." -ForegroundColor Yellow
+        exit 0
+    }
+}
+
+Write-Host "`n=== 2. Detecting Existing GitHub OIDC Provider in AWS ===" -ForegroundColor Cyan
+$createOidc = "true"
+$existingOidcArn = ""
+$oidcProviders = (aws iam list-open-id-connect-providers --output json | ConvertFrom-Json).OpenIDConnectProviderList
+foreach ($provider in $oidcProviders) {
+    if ($provider.Arn -like "*token.actions.githubusercontent.com*") {
+        $createOidc = "false"
+        $existingOidcArn = $provider.Arn
+        Write-Host "Found existing GitHub OIDC provider: $existingOidcArn (will reuse it)" -ForegroundColor Green
+        break
+    }
+}
+if ($createOidc -eq "true") {
+    Write-Host "No existing GitHub OIDC provider found; Terraform will create it." -ForegroundColor Gray
+}
+
+Write-Host "`n=== 3. Packaging Initial Application Bundle ===" -ForegroundColor Cyan
+& (Join-Path $PSScriptRoot "package-app.ps1") -Version "1.0.0" -GitSha "bootstrap"
+$bootstrapZip = (Join-Path $RootDir "dist\app-1.0.0-bootstrap.zip") -replace '\\', '/'
+
+Write-Host "`n=== 4. Bootstrapping Terraform Remote State (S3 + DynamoDB) ===" -ForegroundColor Cyan
+Push-Location $BootstrapDir
+try {
+    terraform init -input=false
+    if ($LASTEXITCODE -ne 0) { throw "Bootstrap terraform init failed." }
+
+    terraform apply -auto-approve -input=false -var="aws_region=$AwsRegion"
+    if ($LASTEXITCODE -ne 0) { throw "Bootstrap terraform apply failed." }
+
+    $backendSnippet = terraform output -raw backend_config_snippet
+    $backendHclPath = Join-Path $ProdDir "backend.hcl"
+    Write-Utf8NoBom -Path $backendHclPath -Content ($backendSnippet.TrimEnd() + "`n")
+    Write-Host "Wrote $backendHclPath" -ForegroundColor Green
+} finally {
+    Pop-Location
+}
+
+Write-Host "`n=== 5. Generating Production terraform.tfvars ===" -ForegroundColor Cyan
+$tfvarsPath = Join-Path $ProdDir "terraform.tfvars"
+$tfvarsContent = @"
+aws_region                  = "$AwsRegion"
+app_name                    = "$AppName"
+github_org                  = "$GitHubOrg"
+github_repo                 = "$GitHubRepo"
+instance_type               = "t3.micro"
+min_instances               = 1
+max_instances               = 2
+create_github_oidc_provider = $createOidc
+existing_oidc_provider_arn  = "$existingOidcArn"
+alert_email                 = ""
+"@
+Write-Utf8NoBom -Path $tfvarsPath -Content $tfvarsContent
+Write-Host "Wrote $tfvarsPath" -ForegroundColor Green
+
+Write-Host "`n=== 6. Provisioning Blue-Green Elastic Beanstalk Infrastructure ===" -ForegroundColor Cyan
+Push-Location $ProdDir
+try {
+    terraform init -reconfigure -input=false -backend-config=backend.hcl
+    if ($LASTEXITCODE -ne 0) { throw "Prod terraform init failed." }
+
+    terraform apply -auto-approve -input=false -var="bootstrap_artifact_path=$bootstrapZip"
+    if ($LASTEXITCODE -ne 0) { throw "Prod terraform apply failed." }
+
+    $tfOut = terraform output -json | ConvertFrom-Json
+} finally {
+    Pop-Location
+}
+
+$deployRoleArn = $tfOut.github_deploy_role_arn.value
+$artifactsBucket = $tfOut.artifacts_s3_bucket.value
+$ebAppName = $tfOut.application_name.value
+$prodUrl = $tfOut.initial_production_url.value
+$stagingUrl = $tfOut.initial_staging_url.value
+
+Write-Host "`n=== 7. Configuring GitHub Repository Variables & Environments ===" -ForegroundColor Cyan
+if ([string]::IsNullOrWhiteSpace($GitHubToken)) {
+    Write-Host "Optional: Provide a GitHub Personal Access Token (repo + admin/actions scope) to auto-configure GitHub Variables & Environments," -ForegroundColor Yellow
+    Write-Host "or press Enter to skip and paste the 4 values manually." -ForegroundColor Yellow
+    $secToken = Read-Host "GitHub Token (hidden, optional)" -AsSecureString
+    if ($secToken.Length -gt 0) {
+        $bstr = [System.Runtime.InteropServices.Marshal]::SecureStringToBSTR($secToken)
+        try {
+            $GitHubToken = [System.Runtime.InteropServices.Marshal]::PtrToStringAuto($bstr)
+        } finally {
+            [System.Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr)
+        }
+    }
+}
+
+$githubConfigured = $false
+if (-not [string]::IsNullOrWhiteSpace($GitHubToken)) {
+    try {
+        $headers = @{
+            Authorization          = "Bearer $GitHubToken"
+            Accept                 = "application/vnd.github+json"
+            "X-GitHub-Api-Version" = "2022-11-28"
+        }
+        Set-GitHubVariable -Owner $GitHubOrg -Repo $GitHubRepo -Name "AWS_DEPLOY_ROLE_ARN" -Value $deployRoleArn -Headers $headers
+        Set-GitHubVariable -Owner $GitHubOrg -Repo $GitHubRepo -Name "ARTIFACTS_S3_BUCKET" -Value $artifactsBucket -Headers $headers
+        Set-GitHubVariable -Owner $GitHubOrg -Repo $GitHubRepo -Name "EB_APP_NAME" -Value $ebAppName -Headers $headers
+        Set-GitHubVariable -Owner $GitHubOrg -Repo $GitHubRepo -Name "AWS_REGION" -Value $AwsRegion -Headers $headers
+        Ensure-GitHubEnvironment -Owner $GitHubOrg -Repo $GitHubRepo -EnvironmentName "production" -Headers $headers
+        Ensure-GitHubEnvironment -Owner $GitHubOrg -Repo $GitHubRepo -EnvironmentName "production-infra" -Headers $headers
+        $githubConfigured = $true
+    } catch {
+        Write-Host "[WARN] GitHub API setup failed: $($_.Exception.Message)" -ForegroundColor Yellow
+    }
+}
+
+Write-Host "`n============================================================" -ForegroundColor Green
+Write-Host "SETUP COMPLETE" -ForegroundColor Green
+Write-Host "============================================================" -ForegroundColor Green
+Write-Host "Production URL : $prodUrl"
+Write-Host "Staging URL    : $stagingUrl"
+
+if (-not $githubConfigured) {
+    Write-Host "`nPaste these 4 Repository Variables at:" -ForegroundColor Yellow
+    Write-Host "https://github.com/$GitHubOrg/$GitHubRepo/settings/variables/actions" -ForegroundColor Cyan
+    Write-Host "  AWS_DEPLOY_ROLE_ARN  = $deployRoleArn"
+    Write-Host "  ARTIFACTS_S3_BUCKET  = $artifactsBucket"
+    Write-Host "  EB_APP_NAME          = $ebAppName"
+    Write-Host "  AWS_REGION           = $AwsRegion"
+}
+
+Write-Host "`nWhen finished with your demo, tear down AWS resources to stop billing:" -ForegroundColor Yellow
+Write-Host "  .\scripts\destroy-all.ps1" -ForegroundColor Cyan

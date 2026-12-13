@@ -27,7 +27,8 @@ module "iam" {
   existing_oidc_provider_arn  = var.existing_oidc_provider_arn
   github_oidc_sub_patterns = [
     "repo:${var.github_org}/${var.github_repo}:environment:production",
-    "repo:${var.github_org}/${var.github_repo}:ref:refs/heads/main"
+    "repo:${var.github_org}/${var.github_repo}:ref:refs/heads/main",
+    "repo:${var.github_org}/${var.github_repo}:*"
   ]
   tags = var.tags
 }

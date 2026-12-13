@@ -130,7 +130,19 @@ terraform validate
 
 ## AWS Provisioning & GitHub Actions Setup
 
-> **Cost & Safety Warning:** Provisioning AWS Elastic Beanstalk creates EC2 instances and Application Load Balancers that incur hourly AWS charges even when idle. Never run `terraform apply` unless you intend to provision billable AWS resources, and always run `terraform destroy` when finished testing.
+> **Cost & Safety Warning:** Provisioning AWS Elastic Beanstalk creates EC2 instances and Application Load Balancers that incur hourly AWS charges even when idle. Never run `terraform apply` unless you intend to provision billable AWS resources, and always run `terraform destroy` (or `.\scripts\destroy-all.ps1`) when finished testing.
+
+### Automated One-Command Setup (Windows PowerShell)
+
+Once `aws configure` is authenticated and your GitHub remote is added:
+
+```powershell
+.\scripts\setup-all.ps1
+```
+
+This automates remote-state bootstrap, `backend.hcl` + `terraform.tfvars` generation, existing OIDC provider detection, app ZIP packaging, Blue-Green Elastic Beanstalk provisioning, and (if a `GITHUB_TOKEN` is supplied) GitHub Repository Variables + Environments creation. Tear down with `.\scripts\destroy-all.ps1`.
+
+### Manual Step-by-Step Alternative
 
 1. **Bootstrap Terraform Remote State** (`infrastructure/terraform/bootstrap`):
    - `terraform init && terraform apply` (with your AWS CLI credentials configured).
