@@ -146,7 +146,7 @@ try {
     terraform init -input=false
     if ($LASTEXITCODE -ne 0) { throw "Bootstrap terraform init failed." }
 
-    terraform apply -auto-approve -input=false -var="aws_region=$AwsRegion"
+    terraform apply -auto-approve "-input=false" "-var=aws_region=$AwsRegion"
     if ($LASTEXITCODE -ne 0) { throw "Bootstrap terraform apply failed." }
 
     $backendSnippet = terraform output -raw backend_config_snippet
@@ -177,10 +177,10 @@ Write-Host "Wrote $tfvarsPath" -ForegroundColor Green
 Write-Host "`n=== 6. Provisioning Blue-Green Elastic Beanstalk Infrastructure ===" -ForegroundColor Cyan
 Push-Location $ProdDir
 try {
-    terraform init -reconfigure -input=false -backend-config=backend.hcl
+    terraform init -reconfigure "-input=false" "-backend-config=backend.hcl"
     if ($LASTEXITCODE -ne 0) { throw "Prod terraform init failed." }
 
-    terraform apply -auto-approve -input=false -var="bootstrap_artifact_path=$bootstrapZip"
+    terraform apply -auto-approve "-input=false" "-var=bootstrap_artifact_path=$bootstrapZip"
     if ($LASTEXITCODE -ne 0) { throw "Prod terraform apply failed." }
 
     $tfOut = terraform output -json | ConvertFrom-Json
