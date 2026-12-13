@@ -120,21 +120,49 @@ if (-not $AutoApprove) {
     }
 }
 
-Write-Host "`n=== 2. Detecting Existing GitHub OIDC Provider in AWS ===" -ForegroundColor Cyan
+Write-Host "`n=== 2. Detecting Existing GitHub OIDC Provider & EB Stack in AWS ===" -ForegroundColor Cyan
 $createOidc = "true"
 $existingOidcArn = ""
 $oidcProviders = (aws iam list-open-id-connect-providers --output json | ConvertFrom-Json).OpenIDConnectProviderList
 foreach ($provider in $oidcProviders) {
     if ($provider.Arn -like "*token.actions.githubusercontent.com*") {
-        $createOidc = "false"
-        $existingOidcArn = $provider.Arn
-        Write-Host "Found existing GitHub OIDC provider: $existingOidcArn (will reuse it)" -ForegroundColor Green
+        $oidcDetails = (aws iam get-open-id-connect-provider --open-id-connect-provider-arn $provider.Arn --output json | ConvertFrom-Json)
+        $isManagedHere = $false
+        if ($oidcDetails.Tags) {
+            foreach ($t in $oidcDetails.Tags) {
+                if ($t.Key -eq "Project" -and $t.Value -eq "BlueGreenCICD") {
+                    $isManagedHere = $true
+                    break
+                }
+            }
+        }
+        if ($isManagedHere) {
+            $createOidc = "true"
+            Write-Host "Found Terraform-managed GitHub OIDC provider: $($provider.Arn) (keeping managed)" -ForegroundColor Green
+        } else {
+            $createOidc = "false"
+            $existingOidcArn = $provider.Arn
+            Write-Host "Found pre-existing GitHub OIDC provider: $existingOidcArn (will reuse it)" -ForegroundColor Green
+        }
         break
     }
 }
-if ($createOidc -eq "true") {
-    Write-Host "No existing GitHub OIDC provider found; Terraform will create it." -ForegroundColor Gray
+if ($createOidc -eq "true" -and [string]::IsNullOrWhiteSpace($existingOidcArn)) {
+    Write-Host "Terraform will create/manage the GitHub OIDC provider." -ForegroundColor Gray
 }
+
+$availableStacks = (aws elasticbeanstalk list-available-solution-stacks --region $AwsRegion --output json | ConvertFrom-Json).SolutionStacks
+$solutionStack = ($availableStacks | Where-Object { $_ -match "^64bit Amazon Linux 2023 .* running Node\.js 20" } | Select-Object -First 1)
+if ([string]::IsNullOrWhiteSpace($solutionStack)) {
+    $solutionStack = ($availableStacks | Where-Object { $_ -match "^64bit Amazon Linux 2023 .* running Node\.js (22|20|18)" } | Select-Object -First 1)
+}
+if ([string]::IsNullOrWhiteSpace($solutionStack)) {
+    $solutionStack = ($availableStacks | Where-Object { $_ -match "running Node\.js" } | Select-Object -First 1)
+}
+if ([string]::IsNullOrWhiteSpace($solutionStack)) {
+    throw "No Elastic Beanstalk Node.js solution stack found in region $AwsRegion."
+}
+Write-Host "EB Solution Stack : $solutionStack" -ForegroundColor Green
 
 Write-Host "`n=== 3. Packaging Initial Application Bundle ===" -ForegroundColor Cyan
 & (Join-Path $PSScriptRoot "package-app.ps1") -Version "1.0.0" -GitSha "bootstrap"
@@ -169,6 +197,7 @@ $tfvarsPath = Join-Path $ProdDir "terraform.tfvars"
 $tfvarsContent = @"
 aws_region                  = "$AwsRegion"
 app_name                    = "$AppName"
+solution_stack_name         = "$solutionStack"
 github_org                  = "$GitHubOrg"
 github_repo                 = "$GitHubRepo"
 instance_type               = "t3.micro"

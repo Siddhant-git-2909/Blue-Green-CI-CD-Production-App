@@ -38,7 +38,7 @@ data "aws_elastic_beanstalk_solution_stack" "nodejs_20" {
   count = var.solution_stack_name == "" ? 1 : 0
 
   most_recent = true
-  name_regex  = "^64bit Amazon Linux 2023 .* running Node\\.js 20$"
+  name_regex  = "^64bit Amazon Linux 2023 .* running Node\\.js (20|22)"
 }
 
 locals {
