@@ -4,6 +4,7 @@ module "networking" {
   app_name              = var.app_name
   vpc_id                = var.vpc_id
   app_port              = 8080
+  instance_type         = var.instance_type
   allowed_ingress_cidrs = var.allowed_ingress_cidrs
   enable_https          = var.enable_https
   tags                  = var.tags

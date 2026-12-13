@@ -3,10 +3,23 @@ data "aws_vpc" "selected" {
   default = var.vpc_id == "" ? true : null
 }
 
+data "aws_ec2_instance_type_offerings" "selected" {
+  filter {
+    name   = "instance-type"
+    values = [var.instance_type]
+  }
+  location_type = "availability-zone"
+}
+
 data "aws_subnets" "selected" {
   filter {
     name   = "vpc-id"
     values = [data.aws_vpc.selected.id]
+  }
+
+  filter {
+    name   = "availability-zone"
+    values = data.aws_ec2_instance_type_offerings.selected.locations
   }
 }
 

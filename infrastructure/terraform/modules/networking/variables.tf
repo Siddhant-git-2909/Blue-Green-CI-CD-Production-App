@@ -15,6 +15,12 @@ variable "app_port" {
   default     = 8080
 }
 
+variable "instance_type" {
+  description = "EC2 instance type used to filter out Availability Zones that lack capacity/offerings (e.g., us-east-1e for t3.micro)"
+  type        = string
+  default     = "t3.micro"
+}
+
 variable "allowed_ingress_cidrs" {
   description = "CIDR blocks permitted to access the Application Load Balancer"
   type        = list(string)
