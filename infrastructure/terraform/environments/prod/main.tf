@@ -29,7 +29,8 @@ module "iam" {
   github_oidc_sub_patterns = [
     "repo:${var.github_org}/${var.github_repo}:environment:production",
     "repo:${var.github_org}/${var.github_repo}:ref:refs/heads/main",
-    "repo:${var.github_org}/${var.github_repo}:*"
+    "repo:${var.github_org}/${var.github_repo}:*",
+    "repo:${var.github_org}@*/${var.github_repo}@*:*"
   ]
   tags = var.tags
 }
