@@ -17,7 +17,7 @@ STAGING_PREFIX="${APP_NAME}-staging."
 ENV_JSON=$(aws elasticbeanstalk describe-environments \
   --application-name "${APP_NAME}" \
   --region "${AWS_REGION}" \
-  --include-deleted false \
+  --no-include-deleted \
   --query 'Environments[?Status!=`Terminated` && Status!=`Terminating`]' \
   --output json)
 

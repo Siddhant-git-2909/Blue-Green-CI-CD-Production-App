@@ -25,11 +25,15 @@ resource "aws_s3_object" "bootstrap" {
 resource "aws_elastic_beanstalk_application_version" "bootstrap" {
   count = var.bootstrap_artifact_path != "" ? 1 : 0
 
-  name        = "${var.app_name}-bootstrap-v1"
+  name        = "${var.app_name}-bootstrap-${substr(filemd5(var.bootstrap_artifact_path), 0, 8)}"
   application = aws_elastic_beanstalk_application.this.name
   description = "Initial bootstrap release provisioned by Terraform"
   bucket      = var.artifacts_bucket_id
   key         = aws_s3_object.bootstrap[0].key
+
+  lifecycle {
+    create_before_destroy = true
+  }
 
   tags = var.tags
 }
