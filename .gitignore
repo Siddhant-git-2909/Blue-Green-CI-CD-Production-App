@@ -40,6 +40,10 @@ reports/raw/
 *.pem
 *.key
 
+# Python
+__pycache__/
+*.py[cod]
+
 # OS / Editor
 .DS_Store
 Thumbs.db
