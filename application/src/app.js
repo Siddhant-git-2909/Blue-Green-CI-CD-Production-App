@@ -47,7 +47,8 @@ function createApp(overrides = {}) {
       const labels = {
         method: req.method,
         route,
-        status_code: String(res.statusCode)
+        status_code: String(res.statusCode),
+        slot: config.environmentSlot
       };
 
       metrics.httpRequestsTotal.inc(labels);

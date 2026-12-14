@@ -1,30 +1,21 @@
 {
   "id": null,
   "uid": "bluegreen-app-overview",
-  "title": "Blue-Green Production Web App Overview",
+  "title": "Dashboard 1 - Application Overview",
   "tags": ["blue-green", "nodejs", "prometheus"],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 2,
+  "version": 3,
   "refresh": "5s",
-  "time": {
-    "from": "now-15m",
-    "to": "now"
-  },
+  "time": { "from": "now-15m", "to": "now" },
   "panels": [
     {
       "id": 1,
       "title": "Application Health",
       "type": "stat",
-      "gridPos": { "h": 4, "w": 6, "x": 0, "y": 0 },
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 0 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
-      "targets": [
-        {
-          "expr": "min(app_health_status)",
-          "legendFormat": "Health",
-          "refId": "A"
-        }
-      ],
+      "targets": [{ "expr": "min(app_health_status)", "legendFormat": "Health", "refId": "A" }],
       "fieldConfig": {
         "defaults": {
           "mappings": [
@@ -36,154 +27,84 @@
     },
     {
       "id": 2,
-      "title": "Max Instance Uptime (seconds)",
+      "title": "Application Uptime",
       "type": "stat",
-      "gridPos": { "h": 4, "w": 6, "x": 6, "y": 0 },
+      "gridPos": { "h": 4, "w": 4, "x": 4, "y": 0 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
-      "targets": [
-        {
-          "expr": "max(app_uptime_seconds)",
-          "legendFormat": "Uptime",
-          "refId": "A"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": { "unit": "s" },
-        "overrides": []
-      }
+      "targets": [{ "expr": "max(app_uptime_seconds)", "legendFormat": "Uptime", "refId": "A" }],
+      "fieldConfig": { "defaults": { "unit": "s" }, "overrides": [] }
     },
     {
       "id": 3,
       "title": "Total HTTP Requests",
       "type": "stat",
-      "gridPos": { "h": 4, "w": 6, "x": 12, "y": 0 },
+      "gridPos": { "h": 4, "w": 4, "x": 8, "y": 0 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
-      "targets": [
-        {
-          "expr": "sum(http_requests_total)",
-          "legendFormat": "Requests",
-          "refId": "A"
-        }
-      ]
+      "targets": [{ "expr": "sum(http_requests_total)", "legendFormat": "Total", "refId": "A" }]
     },
     {
       "id": 4,
       "title": "Error Rate (%)",
       "type": "stat",
-      "gridPos": { "h": 4, "w": 6, "x": 18, "y": 0 },
+      "gridPos": { "h": 4, "w": 4, "x": 12, "y": 0 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
-      "targets": [
-        {
-          "expr": "100 * (sum(rate(http_errors_total[5m])) or vector(0)) / clamp_min(sum(rate(http_requests_total[5m])), 0.001)",
-          "legendFormat": "Error %",
-          "refId": "A"
-        }
-      ],
+      "targets": [{ "expr": "100 * (sum(rate(http_errors_total[5m])) or vector(0)) / clamp_min(sum(rate(http_requests_total[5m])), 0.001)", "legendFormat": "Error %", "refId": "A" }],
       "fieldConfig": {
         "defaults": {
           "unit": "percent",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              { "color": "green", "value": null },
-              { "color": "yellow", "value": 1 },
-              { "color": "red", "value": 5 }
-            ]
-          }
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 1 }, { "color": "red", "value": 5 }] }
         },
         "overrides": []
       }
     },
     {
       "id": 5,
-      "title": "HTTP Request Rate by Route & Slot (req/s)",
-      "type": "timeseries",
-      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 },
+      "title": "Average Latency",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 4, "x": 16, "y": 0 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
-      "targets": [
-        {
-          "expr": "sum by (env_role, method, route) (rate(http_requests_total[1m]))",
-          "legendFormat": "[{{env_role}}] {{method}} {{route}}",
-          "refId": "A"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": { "unit": "reqps" },
-        "overrides": []
-      }
+      "targets": [{ "expr": "sum(rate(http_request_duration_seconds_sum[1m])) / clamp_min(sum(rate(http_request_duration_seconds_count[1m])), 0.001)", "legendFormat": "Avg", "refId": "A" }],
+      "fieldConfig": { "defaults": { "unit": "s" }, "overrides": [] }
     },
     {
       "id": 6,
-      "title": "HTTP Response Status Codes (req/s)",
-      "type": "timeseries",
-      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 4 },
+      "title": "Active Versions (app_info)",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 4, "x": 20, "y": 0 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
-      "targets": [
-        {
-          "expr": "sum by (env_role, status_code) (rate(http_requests_total[1m]))",
-          "legendFormat": "[{{env_role}}] HTTP {{status_code}}",
-          "refId": "A"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": { "unit": "reqps" },
-        "overrides": []
-      }
+      "targets": [{ "expr": "app_info", "legendFormat": "{{environment}} v{{version}}", "refId": "A" }],
+      "options": { "textMode": "name", "orientation": "horizontal", "reduceOptions": { "calcs": ["lastNotNull"] } }
     },
     {
       "id": 7,
-      "title": "Request Latency Percentiles (p50 / p95 / p99)",
+      "title": "HTTP Request Rate (req/s)",
       "type": "timeseries",
-      "gridPos": { "h": 8, "w": 14, "x": 0, "y": 12 },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
-      "targets": [
-        {
-          "expr": "histogram_quantile(0.50, sum by (le) (rate(http_request_duration_seconds_bucket[1m])))",
-          "legendFormat": "p50",
-          "refId": "A"
-        },
-        {
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[1m])))",
-          "legendFormat": "p95",
-          "refId": "B"
-        },
-        {
-          "expr": "histogram_quantile(0.99, sum by (le) (rate(http_request_duration_seconds_bucket[1m])))",
-          "legendFormat": "p99",
-          "refId": "C"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": { "unit": "s" },
-        "overrides": []
-      }
+      "targets": [{ "expr": "sum by (slot, method, route) (rate(http_requests_total[1m]))", "legendFormat": "[{{slot}}] {{method}} {{route}}", "refId": "A" }],
+      "fieldConfig": { "defaults": { "unit": "reqps" }, "overrides": [] }
     },
     {
       "id": 8,
-      "title": "Active Targets & Deployed Versions",
-      "type": "stat",
-      "gridPos": { "h": 8, "w": 10, "x": 14, "y": 12 },
+      "title": "Error Rate Over Time (req/s)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 4 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "expr": "sum by (slot, status_code) (rate(http_errors_total[1m]))", "legendFormat": "[{{slot}}] HTTP {{status_code}}", "refId": "A" }],
+      "fieldConfig": { "defaults": { "unit": "reqps" }, "overrides": [] }
+    },
+    {
+      "id": 9,
+      "title": "Latency Trends: Average, p95 & p99",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 12 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [
-        {
-          "expr": "app_info",
-          "legendFormat": "{{env_role}} ({{environment}}) v{{version}} [{{git_sha}}]",
-          "refId": "A"
-        }
+        { "expr": "sum(rate(http_request_duration_seconds_sum[1m])) / clamp_min(sum(rate(http_request_duration_seconds_count[1m])), 0.001)", "legendFormat": "avg", "refId": "A" },
+        { "expr": "histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[1m])))", "legendFormat": "p95", "refId": "B" },
+        { "expr": "histogram_quantile(0.99, sum by (le) (rate(http_request_duration_seconds_bucket[1m])))", "legendFormat": "p99", "refId": "C" }
       ],
-      "options": {
-        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
-        "orientation": "horizontal",
-        "textMode": "name"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "mappings": [
-            { "type": "value", "options": { "1": { "text": "UP", "color": "green" } } }
-          ]
-        },
-        "overrides": []
-      }
+      "fieldConfig": { "defaults": { "unit": "s" }, "overrides": [] }
     }
   ]
 }

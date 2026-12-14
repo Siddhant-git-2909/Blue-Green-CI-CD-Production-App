@@ -1,0 +1,70 @@
+{
+  "id": null,
+  "uid": "bluegreen-perf-testing",
+  "title": "Dashboard 2 - Performance Testing",
+  "tags": ["k6", "performance", "prometheus"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "time": { "from": "now-15m", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Virtual Users (k6 Remote Write)",
+      "description": "Populated when k6 pushes via K6_PROMETHEUS_RW_SERVER_URL; otherwise displays N/A.",
+      "type": "timeseries",
+      "gridPos": { "h": 7, "w": 8, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "expr": "k6_vus", "legendFormat": "Active VUs", "refId": "A" }]
+    },
+    {
+      "id": 2,
+      "title": "Requests Per Second (App & k6)",
+      "type": "timeseries",
+      "gridPos": { "h": 7, "w": 8, "x": 8, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "sum by (slot) (rate(http_requests_total[1m]))", "legendFormat": "App RPS [{{slot}}]", "refId": "A" },
+        { "expr": "rate(k6_http_reqs_total[1m])", "legendFormat": "k6 RPS", "refId": "B" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "reqps" }, "overrides": [] }
+    },
+    {
+      "id": 3,
+      "title": "Successful vs Failed Requests (req/s)",
+      "type": "timeseries",
+      "gridPos": { "h": 7, "w": 8, "x": 16, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "sum(rate(http_requests_total{status_code=~\"2..|3..\"}[1m]))", "legendFormat": "Successful (2xx/3xx)", "refId": "A" },
+        { "expr": "sum(rate(http_errors_total[1m]))", "legendFormat": "Failed (4xx/5xx)", "refId": "B" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "reqps" }, "overrides": [] }
+    },
+    {
+      "id": 4,
+      "title": "Request Duration & Latency Percentiles (p50 / p95 / p99)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 16, "x": 0, "y": 7 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "histogram_quantile(0.50, sum by (le, slot) (rate(http_request_duration_seconds_bucket[1m])))", "legendFormat": "p50 [{{slot}}]", "refId": "A" },
+        { "expr": "histogram_quantile(0.95, sum by (le, slot) (rate(http_request_duration_seconds_bucket[1m])))", "legendFormat": "p95 [{{slot}}]", "refId": "B" },
+        { "expr": "histogram_quantile(0.99, sum by (le, slot) (rate(http_request_duration_seconds_bucket[1m])))", "legendFormat": "p99 [{{slot}}]", "refId": "C" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "s" }, "overrides": [] }
+    },
+    {
+      "id": 5,
+      "title": "Process Memory & CPU Under Load (Prometheus)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 7 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "app_nodejs_process_resident_memory_bytes / 1024 / 1024", "legendFormat": "RSS Memory (MB) [{{env_role}}]", "refId": "A" },
+        { "expr": "rate(app_nodejs_process_cpu_seconds_total[1m]) * 100", "legendFormat": "CPU % [{{env_role}}]", "refId": "B" }
+      ]
+    }
+  ]
+}

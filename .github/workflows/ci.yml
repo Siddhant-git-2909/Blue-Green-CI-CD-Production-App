@@ -1,4 +1,4 @@
-name: CI - Lint, Test, Security & Package
+name: CI - Lint, Test, Security, Infra & k6 Smoke
 
 on:
   pull_request:
@@ -11,12 +11,8 @@ permissions:
 
 jobs:
   ci:
-    name: Build, Test, Audit & Package
+    name: Build, Unit, Integration, Audit & Package
     runs-on: ubuntu-latest
-
-    defaults:
-      run:
-        working-directory: application
 
     steps:
       - name: Checkout repository
@@ -29,20 +25,40 @@ jobs:
           cache: "npm"
           cache-dependency-path: application/package-lock.json
 
-      - name: Install dependencies
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install application dependencies
+        working-directory: application
         run: npm ci
 
       - name: Run linter
+        working-directory: application
         run: npm run lint
 
-      - name: Run automated tests
-        run: npm test
+      - name: Run unit tests with coverage report
+        run: python testing/unit/run_unit_tests.py
+
+      - name: Run API & Prometheus integration tests
+        run: python testing/integration/run_integration_tests.py
+
+      - name: Run deployment lifecycle & failure-injection tests
+        run: |
+          python testing/deployment/run_deployment_tests.py
+          python testing/failure-injection/run_failure_injection.py
 
       - name: Run dependency vulnerability audit
+        working-directory: application
         run: npm audit --omit=dev --audit-level=high
 
+      - name: Setup k6 & run lightweight smoke test against controlled local instance
+        uses: grafana/setup-k6-action@v1
+      - name: Run k6 smoke gate
+        run: python testing/performance/run_k6.py --test smoke
+
       - name: Package versioned Elastic Beanstalk artifact
-        working-directory: .
         run: |
           chmod +x scripts/package-app.sh
           APP_VERSION=$(node -p "require('./application/package.json').version")
@@ -51,11 +67,38 @@ jobs:
           echo "ARTIFACT_PATH=${ARTIFACT_PATH}" >> "$GITHUB_ENV"
 
       - name: Verify Docker image build
+        working-directory: application
         run: docker build -t blue-green-app:ci .
 
-      - name: Upload packaged artifact
+      - name: Upload packaged artifact & test reports
         uses: actions/upload-artifact@v4
         with:
-          name: eb-release-bundle
-          path: ${{ env.ARTIFACT_PATH }}
+          name: ci-bundle-and-reports
+          path: |
+            ${{ env.ARTIFACT_PATH }}
+            reports/raw/
           retention-days: 7
+
+  infra-checks:
+    name: Terraform Format, Validate & Security
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.8"
+
+      - name: Setup Python & Checkov
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Checkov
+        run: pip install --quiet checkov
+
+      - name: Run Terraform fmt, validate & Checkov security checks
+        run: python testing/infrastructure/run_infra_checks.py

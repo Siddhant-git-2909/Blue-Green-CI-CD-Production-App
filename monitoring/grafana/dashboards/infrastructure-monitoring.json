@@ -1,0 +1,94 @@
+{
+  "id": null,
+  "uid": "bluegreen-infra-cloudwatch",
+  "title": "Dashboard 4 - Infrastructure Monitoring (CloudWatch vs Prometheus)",
+  "tags": ["cloudwatch", "aws", "infrastructure", "prometheus"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "time": { "from": "now-1h", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "title": "[CloudWatch AWS/EC2] EC2 CPU Utilization (%)",
+      "description": "Source: AWS CloudWatch (native EC2 metric). Requires AWS credentials in Grafana CloudWatch datasource.",
+      "type": "timeseries",
+      "gridPos": { "h": 7, "w": 8, "x": 0, "y": 0 },
+      "datasource": { "type": "cloudwatch", "uid": "cloudwatch" },
+      "targets": [
+        {
+          "namespace": "AWS/EC2",
+          "metricName": "CPUUtilization",
+          "statistic": "Average",
+          "period": "60",
+          "region": "us-east-1",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "percent" }, "overrides": [] }
+    },
+    {
+      "id": 2,
+      "title": "[CloudWatch AWS/EC2] EC2 Network In / Out (Bytes)",
+      "description": "Source: AWS CloudWatch (native EC2 metric).",
+      "type": "timeseries",
+      "gridPos": { "h": 7, "w": 8, "x": 8, "y": 0 },
+      "datasource": { "type": "cloudwatch", "uid": "cloudwatch" },
+      "targets": [
+        { "namespace": "AWS/EC2", "metricName": "NetworkIn", "statistic": "Sum", "period": "60", "region": "us-east-1", "refId": "A" },
+        { "namespace": "AWS/EC2", "metricName": "NetworkOut", "statistic": "Sum", "period": "60", "region": "us-east-1", "refId": "B" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "bytes" }, "overrides": [] }
+    },
+    {
+      "id": 3,
+      "title": "[CloudWatch Agent CWAgent] EC2 Memory Used (%)",
+      "description": "Requires CloudWatch Agent installed on EC2 (not emitted by default EC2 hypervisor). Compare with Prometheus Node.js RSS below.",
+      "type": "timeseries",
+      "gridPos": { "h": 7, "w": 8, "x": 16, "y": 0 },
+      "datasource": { "type": "cloudwatch", "uid": "cloudwatch" },
+      "targets": [
+        { "namespace": "CWAgent", "metricName": "mem_used_percent", "statistic": "Average", "period": "60", "region": "us-east-1", "refId": "A" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "percent" }, "overrides": [] }
+    },
+    {
+      "id": 4,
+      "title": "[CloudWatch AWS/ApplicationELB] ALB Request Count & 5xx",
+      "description": "Source: AWS CloudWatch (native ALB metrics).",
+      "type": "timeseries",
+      "gridPos": { "h": 7, "w": 12, "x": 0, "y": 7 },
+      "datasource": { "type": "cloudwatch", "uid": "cloudwatch" },
+      "targets": [
+        { "namespace": "AWS/ApplicationELB", "metricName": "RequestCount", "statistic": "Sum", "period": "60", "region": "us-east-1", "refId": "A" },
+        { "namespace": "AWS/ApplicationELB", "metricName": "HTTPCode_Target_5XX_Count", "statistic": "Sum", "period": "60", "region": "us-east-1", "refId": "B" }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "[CloudWatch AWS/ApplicationELB] ALB Target Response Time & Healthy/Unhealthy Hosts",
+      "description": "Source: AWS CloudWatch (native ALB metrics).",
+      "type": "timeseries",
+      "gridPos": { "h": 7, "w": 12, "x": 12, "y": 7 },
+      "datasource": { "type": "cloudwatch", "uid": "cloudwatch" },
+      "targets": [
+        { "namespace": "AWS/ApplicationELB", "metricName": "TargetResponseTime", "statistic": "Average", "period": "60", "region": "us-east-1", "refId": "A" },
+        { "namespace": "AWS/ApplicationELB", "metricName": "HealthyHostCount", "statistic": "Average", "period": "60", "region": "us-east-1", "refId": "B" },
+        { "namespace": "AWS/ApplicationELB", "metricName": "UnHealthyHostCount", "statistic": "Average", "period": "60", "region": "us-east-1", "refId": "C" }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "[Prometheus] Node.js Process RSS Memory & CPU (Always Available Locally & via /metrics)",
+      "description": "Source: Prometheus prom-client runtime metrics (no CloudWatch Agent required).",
+      "type": "timeseries",
+      "gridPos": { "h": 7, "w": 24, "x": 0, "y": 14 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "app_nodejs_process_resident_memory_bytes / 1024 / 1024", "legendFormat": "Node RSS Memory (MB) [{{env_role}}]", "refId": "A" },
+        { "expr": "rate(app_nodejs_process_cpu_seconds_total[1m]) * 100", "legendFormat": "Node CPU (%) [{{env_role}}]", "refId": "B" }
+      ]
+    }
+  ]
+}

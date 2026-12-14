@@ -43,13 +43,18 @@ jobs:
           cache: "npm"
           cache-dependency-path: application/package-lock.json
 
-      - name: Install, lint, test & security audit
-        working-directory: application
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install, lint, unit + integration tests & security audit
         run: |
-          npm ci
-          npm run lint
-          npm test
-          npm audit --omit=dev --audit-level=high
+          npm --prefix application ci
+          npm --prefix application run lint
+          python testing/unit/run_unit_tests.py
+          python testing/integration/run_integration_tests.py
+          npm --prefix application audit --omit=dev --audit-level=high
 
       - name: Package versioned release bundle
         id: meta

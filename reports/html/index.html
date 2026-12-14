@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Blue-Green Evaluation Report - run-eval-20261214</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 32px; background: #0f172a; color: #f8fafc; }
+    .wrap { max-width: 1120px; margin: 0 auto; }
+    h1, h2 { color: #34d399; }
+    .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 20px 0; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 16px; }
+    .card strong { font-size: 1.4rem; display: block; margin-top: 6px; }
+    table { width: 100%; border-collapse: collapse; margin: 16px 0 28px; background: #1e293b; }
+    th, td { border: 1px solid #334155; padding: 10px 12px; text-align: left; font-size: 0.9rem; }
+    th { background: #0f172a; color: #94a3b8; }
+    .charts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+    .chart-card { background: #ffffff; color: #0f172a; border-radius: 12px; padding: 14px; }
+    .chart-card img { width: 100%; height: auto; }
+    pre { background: #020617; padding: 14px; border-radius: 8px; overflow-x: auto; font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Blue-Green CI/CD Evaluation Report</h1>
+    <p><strong>Run ID:</strong> <code>run-eval-20261214</code> | <strong>Generated:</strong> 2026-12-14T06:27:48.343342+00:00</p>
+
+    <div class="cards">
+      <div class="card"><span>Unit Tests</span><strong>PASS (17/17)</strong></div>
+      <div class="card"><span>Line Coverage</span><strong>99.91%</strong></div>
+      <div class="card"><span>Failure Injection</span><strong>PASS (6/6)</strong></div>
+      <div class="card"><span>Regression Verdict</span><strong>FAIL</strong></div>
+    </div>
+
+    <h2>Charts & Experimental Evidence</h2>
+    <div class="charts"><div class="chart-card"><h3>Blue vs Green Latency</h3><img src="../charts/blue_green_latency_comparison.png" alt="Blue vs Green Latency"/></div><div class="chart-card"><h3>Blue vs Green Throughput</h3><img src="../charts/blue_green_throughput_comparison.png" alt="Blue vs Green Throughput"/></div><div class="chart-card"><h3>Before / During / After Deployment Probe</h3><img src="../charts/deployment_timeline_probe.png" alt="Before / During / After Deployment Probe"/></div><div class="chart-card"><h3>Failure Injection Detection &amp; Recovery</h3><img src="../charts/failure_injection_summary.png" alt="Failure Injection Detection &amp; Recovery"/></div></div>
+
+    <h2>Blue vs Green Summary</h2>
+    <pre># Performance &amp; Blue vs Green Benchmarking Report (`run-eval-20261214`)
+
+## 1. k6 Workload Execution Summary
+
+| Workload | Status | Total Requests | Throughput (RPS) | p95 Latency | p99 Latency | HTTP Error Rate | k6 Check Pass Rate |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Smoke | `PASS` | 28 | 0.62 | 6.73 ms | 7.7 ms | 0.0% | 100.0% |
+| Load | `PASS` | 7888 | 245.9 | 23.18 ms | 190.71 ms | 0.0% | 100.0% |
+| Stress | `NOT RUN` | - | - | - | - | - | - |
+| Spike | `NOT RUN` | - | - | - | - | - | - |
+| Soak | `NOT RUN` | - | - | - | - | - | - |
+
+## 2. Blue vs Green Controlled Comparison (3 alternating repetitions x 15 VUs x 10s (+3s warmup))
+
+- **Execution Environment:** `local-controlled`
+- **Source:** `k6 + Prometheus /metrics (CloudWatch N/A locally)`
+
+| Metric | Blue v1.0.0 | Green v2.0.0 |
+| --- | --- | --- |
+| `avg_latency_ms` | 1.44 (med 1.5, sd 0.14) | 1.5933 (med 1.59, sd 0.225) |
+| `p50_latency_ms` | 1.02 (med 1.07, sd 0.1044) | 0.96 (med 0.93, sd 0.1277) |
+| `p90_latency_ms` | 2.5567 (med 2.5, sd 0.2011) | 3.1167 (med 3.06, sd 0.3485) |
+| `p95_latency_ms` | 3.3633 (med 3.44, sd 0.371) | 4.1 (med 4.07, sd 0.6655) |
+| `p99_latency_ms` | 22.2767 (med 14.09, sd 15.2573) | 34.84 (med 15.96, sd 36.5152) |
+| `max_latency_ms` | 22.2767 (med 14.09, sd 15.2573) | 34.84 (med 15.96, sd 36.5152) |
+| `rps` | 251.6333 (med 251.01, sd 1.4586) | 249.24 (med 248.86, sd 0.7735) |
+| `http_error_rate` | 0.0 (med 0.0, sd 0.0) | 0.0 (med 0.0, sd 0.0) |
+| `memory_rss_mb` | 60.82 (med 60.64, sd 1.0615) | 57.1867 (med 57.12, sd 0.6227) |
+| `cpu_utilization_pct` | 7.6367 (med 8.33, sd 1.2009) | 7.9833 (med 8.33, sd 1.6771) |
+
+## 3. Regression Verdict
+- **Overall Status:** `FAIL`
+- **Note:** Missing CloudWatch metrics in local runs are explicitly recorded as `NOT AVAILABLE` rather than fabricated.
+</pre>
+
+    <h2>Deployment & Rollback Summary</h2>
+    <pre># Deployment &amp; Strategy Comparison Report (`run-eval-20261214`)
+
+## 1. Before vs After Deployment Probe (Blue-Green Local Controlled)
+- **Time to Green Healthy:** 2.128s
+- **Traffic Switch Duration (Router):** 0.0ms
+- **Total Deployment Duration:** 9.139s
+
+| Window | Requests | Failed / 5xx | Error Rate | Avg Latency | p95 Latency | p99 Latency | Versions Observed |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Before (Blue) | 54 | 0 | 0.0 | 14.09 ms | 33.46 ms | 38.46 ms | 1.0.0 |
+| During Deploy | 36 | 0 | 0.0 | 10.74 ms | 31.39 ms | 40.24 ms | 1.0.0 |
+| After (Green) | 52 | 0 | 0.0 | 16.62 ms | 39.06 ms | 44.19 ms | 2.0.0 |
+
+## 2. Deployment Strategy Comparison (Measured vs Architectural)
+
+| Strategy | Measurement Basis | Duration | Failed Requests | Rollback Duration | Resource Cost |
+| --- | --- | --- | --- | --- | --- |
+| Blue-Green (Measured Local + AWS Design) | Measured locally; AWS CNAME TTL/connection draining documented | 9.139s | 0 | Seconds to ~1-2 min (reverse CNAME swap to warm Blue slot) | 2x compute &amp; 2x ALB (Blue + Green active simultaneously) |
+| Rolling Update (Measured Local Single-Slot + AWS Architectural) | Measured locally via in-place restart; AWS multi-instance rolling is architectural | 2.153s | 1 | Slow (must redeploy old v1 artifact across batches) | 1x baseline capacity (or 1x + batch surge) |
+| Canary (Architectural Comparison — Not Implemented in AWS) | Theoretical / architectural comparison only (not experimentally executed) | NOT AVAILABLE | NOT AVAILABLE | Seconds (shift ALB target group weight back to 0%) | 1x + canary capacity behind shared ALB listener rules |
+
+## 3. Measurement Limitations
+- Local proxy swaps occur atomically in memory without Route 53 DNS TTL caching.
+- On AWS Elastic Beanstalk, `SwapEnvironmentCNAMEs` propagation depends on client DNS caching and ALB `DeregistrationDelay` (30s).
+
+# Failure Injection &amp; Rollback Evaluation Report (`run-eval-20261214`)
+
+| ID | Failure Injected | Detection Time | Mechanism | Deployment State | Rollback Init | Recovery Time | Final Prod Version | Outcome |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `FI-01` | Green /health returns HTTP 503 unhealthy | 40.65 ms | Pre-swap health gate (/health != 200) | `REJECTED_BEFORE_SWAP` | 0.0 ms | 0.0 ms | `1.0.0` | `PASS` |
+| `FI-02` | Green GET / responds with HTTP 500 | 3.24 ms | smoke-test.sh root endpoint assertion (status != 200) | `BLOCKED_BEFORE_SWAP` | 0.0 ms | 0.0 ms | `1.0.0` | `PASS` |
+| `FI-03` | New production slot becomes unhealthy (HTTP 500) right after swap | 20.02 ms | Post-swap production smoke test failure | `ROLLED_BACK_TO_BLUE` | 0.0 ms | 21.76 ms | `1.0.0` | `PASS` |
+| `FI-04` | Green slot fails to start / connection refused | 2009.28 ms | Inactive environment readiness &amp; health poll timeout | `ABORTED_BLUE_UNAFFECTED` | 0.0 ms | 0.0 ms | `1.0.0` | `PASS` |
+| `FI-05` | Prometheus server unreachable (port 59999 closed) | 2692.43 ms | Application health &amp; storefront probe independent of Prometheus scraper | `APP_FULLY_OPERATIONAL` | 0.0 ms | 0.0 ms | `2.0.0` | `PASS` |
+| `FI-06` | Invalid/insufficient AWS deployment credentials | 3508.34 ms | AWS CLI non-zero exit code before environment mutation | `FAILED_SAFELY_NO_CRED_LEAK` | 0.0 ms | 0.0 ms | `1.0.0` | `PASS` |
+</pre>
+  </div>
+</body>
+</html>

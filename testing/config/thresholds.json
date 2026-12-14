@@ -1,0 +1,82 @@
+{
+  "unit_coverage_target": {
+    "lines_pct": 85.0,
+    "branches_pct": 65.0,
+    "functions_pct": 90.0
+  },
+  "slo_thresholds": {
+    "http_req_failed_rate_max": 0.01,
+    "http_req_duration_p95_ms_max": 500,
+    "http_req_duration_p99_ms_max": 1000,
+    "check_pass_rate_min": 0.99
+  },
+  "workload_thresholds": {
+    "smoke": {
+      "vus": 3,
+      "duration": "15s",
+      "p95_ms_max": 300,
+      "p99_ms_max": 600,
+      "http_req_failed_rate_max": 0.005,
+      "check_pass_rate_min": 0.995
+    },
+    "load": {
+      "stages": [
+        { "duration": "10s", "target": 10 },
+        { "duration": "20s", "target": 30 },
+        { "duration": "20s", "target": 50 },
+        { "duration": "10s", "target": 0 }
+      ],
+      "p95_ms_max": 500,
+      "p99_ms_max": 1000,
+      "http_req_failed_rate_max": 0.01,
+      "check_pass_rate_min": 0.99
+    },
+    "stress": {
+      "stages": [
+        { "duration": "15s", "target": 25 },
+        { "duration": "20s", "target": 75 },
+        { "duration": "20s", "target": 150 },
+        { "duration": "15s", "target": 0 }
+      ],
+      "p95_ms_max": 1200,
+      "p99_ms_max": 2500,
+      "http_req_failed_rate_max": 0.05,
+      "check_pass_rate_min": 0.95
+    },
+    "spike": {
+      "stages": [
+        { "duration": "10s", "target": 5 },
+        { "duration": "5s", "target": 120 },
+        { "duration": "20s", "target": 120 },
+        { "duration": "10s", "target": 5 },
+        { "duration": "5s", "target": 0 }
+      ],
+      "p95_ms_max": 1500,
+      "p99_ms_max": 3000,
+      "http_req_failed_rate_max": 0.05,
+      "check_pass_rate_min": 0.95
+    },
+    "soak": {
+      "vus": 20,
+      "duration": "10m",
+      "p95_ms_max": 600,
+      "p99_ms_max": 1200,
+      "http_req_failed_rate_max": 0.01,
+      "check_pass_rate_min": 0.99
+    }
+  },
+  "regression_thresholds": {
+    "p95_latency_increase_pct_max": 20.0,
+    "p99_latency_increase_pct_max": 25.0,
+    "error_rate_increase_abs_max": 0.005,
+    "throughput_drop_pct_max": 15.0,
+    "cpu_utilization_increase_pct_max": 20.0,
+    "minimum_repetitions_for_formal_verdict": 3
+  },
+  "blue_green_comparison": {
+    "repetitions": 3,
+    "warmup_seconds": 3,
+    "vus": 20,
+    "duration_seconds": 15
+  }
+}

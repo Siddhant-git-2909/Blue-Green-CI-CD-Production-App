@@ -1,0 +1,604 @@
+{
+  "run_id": "run-eval-20261214",
+  "generated_at": "2026-12-14T06:27:48.340034+00:00",
+  "workloads": {
+    "smoke": {
+      "run_id": "run-eval-20261214",
+      "timestamp": "2026-12-14T06:24:34.871852+00:00",
+      "environment": "local-ephemeral",
+      "target_url": "http://127.0.0.1:38306",
+      "test_type": "smoke",
+      "runner": "docker",
+      "status": "PASS",
+      "exit_code": 0,
+      "raw_json": "reports\\raw\\run-eval-20261214\\k6-smoke-raw.json",
+      "summary_json": "reports\\raw\\run-eval-20261214\\k6-smoke-summary.json",
+      "metrics": {
+        "total_requests": 28,
+        "successful_requests": 28,
+        "failed_requests": 0,
+        "rps": 0.62,
+        "http_error_rate": 0.0,
+        "check_pass_rate": 1.0,
+        "avg_latency_ms": 3.23,
+        "min_latency_ms": 0.75,
+        "p50_latency_ms": 2.82,
+        "p90_latency_ms": 6.26,
+        "p95_latency_ms": 6.73,
+        "p99_latency_ms": 7.7,
+        "max_latency_ms": 7.7
+      }
+    },
+    "load": {
+      "run_id": "run-eval-20261214",
+      "timestamp": "2026-12-14T06:25:51.788778+00:00",
+      "environment": "local-ephemeral",
+      "target_url": "http://127.0.0.1:48146",
+      "test_type": "load",
+      "runner": "docker",
+      "status": "PASS",
+      "exit_code": 0,
+      "raw_json": "reports\\raw\\run-eval-20261214\\k6-load-raw.json",
+      "summary_json": "reports\\raw\\run-eval-20261214\\k6-load-summary.json",
+      "metrics": {
+        "total_requests": 7888,
+        "successful_requests": 7888,
+        "failed_requests": 0,
+        "rps": 245.9,
+        "http_error_rate": 0.0,
+        "check_pass_rate": 1.0,
+        "avg_latency_ms": 6.52,
+        "min_latency_ms": 0.42,
+        "p50_latency_ms": 2.83,
+        "p90_latency_ms": 14.47,
+        "p95_latency_ms": 23.18,
+        "p99_latency_ms": 190.71,
+        "max_latency_ms": 190.71
+      }
+    },
+    "stress": {
+      "status": "NOT RUN"
+    },
+    "spike": {
+      "status": "NOT RUN"
+    },
+    "soak": {
+      "status": "NOT RUN"
+    }
+  },
+  "blue_vs_green": {
+    "run_id": "run-eval-20261214",
+    "timestamp": "2026-12-14T06:27:36.906201+00:00",
+    "environment": "local-controlled",
+    "test_type": "blue-green-comparison",
+    "workload": "3 alternating repetitions x 15 VUs x 10s (+3s warmup)",
+    "status": "PASS",
+    "source": "k6 + Prometheus /metrics (CloudWatch N/A locally)",
+    "blue": {
+      "url": "http://127.0.0.1:45409",
+      "version": "1.0.0",
+      "gitSha": "blue-v1",
+      "repetitions": [
+        {
+          "repetition": 1,
+          "order_in_rep": [
+            "blue",
+            "green"
+          ],
+          "status": "PASS",
+          "metrics": {
+            "total_requests": 3528,
+            "successful_requests": 3528,
+            "failed_requests": 0,
+            "rps": 250.59,
+            "http_error_rate": 0.0,
+            "check_pass_rate": 1.0,
+            "avg_latency_ms": 1.54,
+            "min_latency_ms": 0.39,
+            "p50_latency_ms": 1.09,
+            "p90_latency_ms": 2.5,
+            "p95_latency_ms": 3.44,
+            "p99_latency_ms": 39.88,
+            "max_latency_ms": 39.88
+          },
+          "memory_rss_mb": 59.86,
+          "cpu_utilization_pct": 8.33
+        },
+        {
+          "repetition": 2,
+          "order_in_rep": [
+            "green",
+            "blue"
+          ],
+          "status": "PASS",
+          "metrics": {
+            "total_requests": 3548,
+            "successful_requests": 3548,
+            "failed_requests": 0,
+            "rps": 253.3,
+            "http_error_rate": 0.0,
+            "check_pass_rate": 1.0,
+            "avg_latency_ms": 1.28,
+            "min_latency_ms": 0.42,
+            "p50_latency_ms": 0.9,
+            "p90_latency_ms": 2.39,
+            "p95_latency_ms": 2.96,
+            "p99_latency_ms": 12.86,
+            "max_latency_ms": 12.86
+          },
+          "memory_rss_mb": 60.64,
+          "cpu_utilization_pct": 6.25
+        },
+        {
+          "repetition": 3,
+          "order_in_rep": [
+            "blue",
+            "green"
+          ],
+          "status": "PASS",
+          "metrics": {
+            "total_requests": 3528,
+            "successful_requests": 3528,
+            "failed_requests": 0,
+            "rps": 251.01,
+            "http_error_rate": 0.0,
+            "check_pass_rate": 1.0,
+            "avg_latency_ms": 1.5,
+            "min_latency_ms": 0.42,
+            "p50_latency_ms": 1.07,
+            "p90_latency_ms": 2.78,
+            "p95_latency_ms": 3.69,
+            "p99_latency_ms": 14.09,
+            "max_latency_ms": 14.09
+          },
+          "memory_rss_mb": 61.96,
+          "cpu_utilization_pct": 8.33
+        }
+      ],
+      "stats": {
+        "avg_latency_ms": {
+          "mean": 1.44,
+          "median": 1.5,
+          "stddev": 0.14,
+          "min": 1.28,
+          "max": 1.54,
+          "n": 3
+        },
+        "p50_latency_ms": {
+          "mean": 1.02,
+          "median": 1.07,
+          "stddev": 0.1044,
+          "min": 0.9,
+          "max": 1.09,
+          "n": 3
+        },
+        "p90_latency_ms": {
+          "mean": 2.5567,
+          "median": 2.5,
+          "stddev": 0.2011,
+          "min": 2.39,
+          "max": 2.78,
+          "n": 3
+        },
+        "p95_latency_ms": {
+          "mean": 3.3633,
+          "median": 3.44,
+          "stddev": 0.371,
+          "min": 2.96,
+          "max": 3.69,
+          "n": 3
+        },
+        "p99_latency_ms": {
+          "mean": 22.2767,
+          "median": 14.09,
+          "stddev": 15.2573,
+          "min": 12.86,
+          "max": 39.88,
+          "n": 3
+        },
+        "max_latency_ms": {
+          "mean": 22.2767,
+          "median": 14.09,
+          "stddev": 15.2573,
+          "min": 12.86,
+          "max": 39.88,
+          "n": 3
+        },
+        "rps": {
+          "mean": 251.6333,
+          "median": 251.01,
+          "stddev": 1.4586,
+          "min": 250.59,
+          "max": 253.3,
+          "n": 3
+        },
+        "total_requests": {
+          "mean": 3534.6667,
+          "median": 3528.0,
+          "stddev": 11.547,
+          "min": 3528.0,
+          "max": 3548.0,
+          "n": 3
+        },
+        "successful_requests": {
+          "mean": 3534.6667,
+          "median": 3528.0,
+          "stddev": 11.547,
+          "min": 3528.0,
+          "max": 3548.0,
+          "n": 3
+        },
+        "failed_requests": {
+          "mean": 0.0,
+          "median": 0.0,
+          "stddev": 0.0,
+          "min": 0.0,
+          "max": 0.0,
+          "n": 3
+        },
+        "http_error_rate": {
+          "mean": 0.0,
+          "median": 0.0,
+          "stddev": 0.0,
+          "min": 0.0,
+          "max": 0.0,
+          "n": 3
+        },
+        "check_pass_rate": {
+          "mean": 1.0,
+          "median": 1.0,
+          "stddev": 0.0,
+          "min": 1.0,
+          "max": 1.0,
+          "n": 3
+        },
+        "memory_rss_mb": {
+          "mean": 60.82,
+          "median": 60.64,
+          "stddev": 1.0615,
+          "min": 59.86,
+          "max": 61.96,
+          "n": 3
+        },
+        "cpu_utilization_pct": {
+          "mean": 7.6367,
+          "median": 8.33,
+          "stddev": 1.2009,
+          "min": 6.25,
+          "max": 8.33,
+          "n": 3
+        },
+        "network_throughput_bytes": {
+          "mean": null,
+          "median": null,
+          "stddev": null,
+          "min": null,
+          "max": null,
+          "n": 0
+        },
+        "alb_target_response_time_s": {
+          "mean": null,
+          "median": null,
+          "stddev": null,
+          "min": null,
+          "max": null,
+          "n": 0
+        }
+      },
+      "cloudwatch": {
+        "available": false,
+        "reason": "Local environment; CloudWatch not applicable"
+      }
+    },
+    "green": {
+      "url": "http://127.0.0.1:58505",
+      "version": "2.0.0",
+      "gitSha": "green-v2",
+      "repetitions": [
+        {
+          "repetition": 1,
+          "order_in_rep": [
+            "blue",
+            "green"
+          ],
+          "status": "PASS",
+          "metrics": {
+            "total_requests": 3512,
+            "successful_requests": 3512,
+            "failed_requests": 0,
+            "rps": 250.13,
+            "http_error_rate": 0.0,
+            "check_pass_rate": 1.0,
+            "avg_latency_ms": 1.82,
+            "min_latency_ms": 0.42,
+            "p50_latency_ms": 1.1,
+            "p90_latency_ms": 3.49,
+            "p95_latency_ms": 4.78,
+            "p99_latency_ms": 76.93,
+            "max_latency_ms": 76.93
+          },
+          "memory_rss_mb": 56.6,
+          "cpu_utilization_pct": 9.46
+        },
+        {
+          "repetition": 2,
+          "order_in_rep": [
+            "green",
+            "blue"
+          ],
+          "status": "PASS",
+          "metrics": {
+            "total_requests": 3528,
+            "successful_requests": 3528,
+            "failed_requests": 0,
+            "rps": 248.73,
+            "http_error_rate": 0.0,
+            "check_pass_rate": 1.0,
+            "avg_latency_ms": 1.59,
+            "min_latency_ms": 0.42,
+            "p50_latency_ms": 0.93,
+            "p90_latency_ms": 3.06,
+            "p95_latency_ms": 4.07,
+            "p99_latency_ms": 15.96,
+            "max_latency_ms": 15.96
+          },
+          "memory_rss_mb": 57.12,
+          "cpu_utilization_pct": 6.16
+        },
+        {
+          "repetition": 3,
+          "order_in_rep": [
+            "blue",
+            "green"
+          ],
+          "status": "PASS",
+          "metrics": {
+            "total_requests": 3536,
+            "successful_requests": 3536,
+            "failed_requests": 0,
+            "rps": 248.86,
+            "http_error_rate": 0.0,
+            "check_pass_rate": 1.0,
+            "avg_latency_ms": 1.37,
+            "min_latency_ms": 0.42,
+            "p50_latency_ms": 0.85,
+            "p90_latency_ms": 2.8,
+            "p95_latency_ms": 3.45,
+            "p99_latency_ms": 11.63,
+            "max_latency_ms": 11.63
+          },
+          "memory_rss_mb": 57.84,
+          "cpu_utilization_pct": 8.33
+        }
+      ],
+      "stats": {
+        "avg_latency_ms": {
+          "mean": 1.5933,
+          "median": 1.59,
+          "stddev": 0.225,
+          "min": 1.37,
+          "max": 1.82,
+          "n": 3
+        },
+        "p50_latency_ms": {
+          "mean": 0.96,
+          "median": 0.93,
+          "stddev": 0.1277,
+          "min": 0.85,
+          "max": 1.1,
+          "n": 3
+        },
+        "p90_latency_ms": {
+          "mean": 3.1167,
+          "median": 3.06,
+          "stddev": 0.3485,
+          "min": 2.8,
+          "max": 3.49,
+          "n": 3
+        },
+        "p95_latency_ms": {
+          "mean": 4.1,
+          "median": 4.07,
+          "stddev": 0.6655,
+          "min": 3.45,
+          "max": 4.78,
+          "n": 3
+        },
+        "p99_latency_ms": {
+          "mean": 34.84,
+          "median": 15.96,
+          "stddev": 36.5152,
+          "min": 11.63,
+          "max": 76.93,
+          "n": 3
+        },
+        "max_latency_ms": {
+          "mean": 34.84,
+          "median": 15.96,
+          "stddev": 36.5152,
+          "min": 11.63,
+          "max": 76.93,
+          "n": 3
+        },
+        "rps": {
+          "mean": 249.24,
+          "median": 248.86,
+          "stddev": 0.7735,
+          "min": 248.73,
+          "max": 250.13,
+          "n": 3
+        },
+        "total_requests": {
+          "mean": 3525.3333,
+          "median": 3528.0,
+          "stddev": 12.2202,
+          "min": 3512.0,
+          "max": 3536.0,
+          "n": 3
+        },
+        "successful_requests": {
+          "mean": 3525.3333,
+          "median": 3528.0,
+          "stddev": 12.2202,
+          "min": 3512.0,
+          "max": 3536.0,
+          "n": 3
+        },
+        "failed_requests": {
+          "mean": 0.0,
+          "median": 0.0,
+          "stddev": 0.0,
+          "min": 0.0,
+          "max": 0.0,
+          "n": 3
+        },
+        "http_error_rate": {
+          "mean": 0.0,
+          "median": 0.0,
+          "stddev": 0.0,
+          "min": 0.0,
+          "max": 0.0,
+          "n": 3
+        },
+        "check_pass_rate": {
+          "mean": 1.0,
+          "median": 1.0,
+          "stddev": 0.0,
+          "min": 1.0,
+          "max": 1.0,
+          "n": 3
+        },
+        "memory_rss_mb": {
+          "mean": 57.1867,
+          "median": 57.12,
+          "stddev": 0.6227,
+          "min": 56.6,
+          "max": 57.84,
+          "n": 3
+        },
+        "cpu_utilization_pct": {
+          "mean": 7.9833,
+          "median": 8.33,
+          "stddev": 1.6771,
+          "min": 6.16,
+          "max": 9.46,
+          "n": 3
+        },
+        "network_throughput_bytes": {
+          "mean": null,
+          "median": null,
+          "stddev": null,
+          "min": null,
+          "max": null,
+          "n": 0
+        },
+        "alb_target_response_time_s": {
+          "mean": null,
+          "median": null,
+          "stddev": null,
+          "min": null,
+          "max": null,
+          "n": 0
+        }
+      },
+      "cloudwatch": {
+        "available": false,
+        "reason": "Local environment; CloudWatch not applicable"
+      }
+    }
+  },
+  "regression": {
+    "run_id": "run-eval-20261214",
+    "timestamp": "2026-12-14T06:27:45.464110+00:00",
+    "test_type": "regression-detection",
+    "overall_status": "FAIL",
+    "health_checks_passed": true,
+    "absolute_slo_evaluation": {
+      "status": "PASS",
+      "checks": [
+        {
+          "metric": "http_error_rate",
+          "observed": 0.0,
+          "operator": "<=",
+          "threshold": 0.01,
+          "status": "PASS"
+        },
+        {
+          "metric": "p95_latency_ms",
+          "observed": 23.18,
+          "operator": "<=",
+          "threshold": 500,
+          "status": "PASS"
+        },
+        {
+          "metric": "p99_latency_ms",
+          "observed": 190.71,
+          "operator": "<=",
+          "threshold": 1000,
+          "status": "PASS"
+        },
+        {
+          "metric": "check_pass_rate",
+          "observed": 1.0,
+          "operator": ">=",
+          "threshold": 0.99,
+          "status": "PASS"
+        }
+      ]
+    },
+    "green_vs_blue_regression": {
+      "status": "FAIL",
+      "sample_sizes": {
+        "candidate_reps": 3,
+        "baseline_reps": 3,
+        "required_min_reps": 3
+      },
+      "comparisons": [
+        {
+          "metric": "p95_latency_ms",
+          "candidate": 4.1,
+          "baseline": 3.3633,
+          "delta": 21.9,
+          "limit": 20.0,
+          "status": "FAIL"
+        },
+        {
+          "metric": "p99_latency_ms",
+          "candidate": 34.84,
+          "baseline": 22.2767,
+          "delta": 56.4,
+          "limit": 25.0,
+          "status": "FAIL"
+        },
+        {
+          "metric": "http_error_rate",
+          "candidate": 0.0,
+          "baseline": 0.0,
+          "delta": 0.0,
+          "limit": 0.005,
+          "status": "PASS"
+        },
+        {
+          "metric": "rps",
+          "candidate": 249.24,
+          "baseline": 251.6333,
+          "delta": -0.95,
+          "limit": 15.0,
+          "status": "PASS"
+        },
+        {
+          "metric": "cpu_utilization_pct",
+          "candidate": 7.9833,
+          "baseline": 7.6367,
+          "delta": 4.54,
+          "limit": 20.0,
+          "status": "PASS"
+        }
+      ]
+    },
+    "cross_run_regression": {
+      "status": "INCONCLUSIVE",
+      "reason": "No prior baseline run available for cross-run regression comparison"
+    }
+  }
+}

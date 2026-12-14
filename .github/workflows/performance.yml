@@ -1,0 +1,79 @@
+name: Performance Benchmarking (Heavy Stress, Spike & Soak)
+
+on:
+  schedule:
+    - cron: "0 2 * * 0"
+  workflow_dispatch:
+    inputs:
+      workload:
+        description: "Heavy workload to execute (never targets production by default)"
+        required: true
+        type: choice
+        default: "load"
+        options:
+          - load
+          - stress
+          - spike
+          - soak
+          - blue-green-comparison
+      target_url:
+        description: "Optional controlled staging URL (leave blank to run against isolated ephemeral instance)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    name: Run Controlled Performance Benchmark
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: application/package-lock.json
+
+      - name: Install Node dependencies
+        working-directory: application
+        run: npm ci
+
+      - name: Setup Python & analysis libraries
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Pandas & Matplotlib
+        run: pip install --quiet pandas matplotlib
+
+      - name: Setup k6
+        uses: grafana/setup-k6-action@v1
+
+      - name: Execute selected benchmark
+        env:
+          RUN_ID: run-gha-${{ github.run_number }}
+          BASE_URL: ${{ inputs.target_url }}
+        run: |
+          WORKLOAD="${{ inputs.workload || 'load' }}"
+          if [ "$WORKLOAD" = "blue-green-comparison" ]; then
+            python testing/comparison/run_blue_green_benchmark.py
+          elif [ "$WORKLOAD" = "soak" ]; then
+            python testing/performance/run_k6.py --test soak --duration 2m
+          else
+            python testing/performance/run_k6.py --test "$WORKLOAD"
+          fi
+          python testing/comparison/regression_detector.py --run-id "$RUN_ID" || true
+          python testing/comparison/generate_reports.py --run-id "$RUN_ID"
+
+      - name: Upload performance reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: performance-reports-${{ github.run_number }}
+          path: reports/
+          retention-days: 14

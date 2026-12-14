@@ -1,0 +1,83 @@
+{
+  "id": null,
+  "uid": "bluegreen-deployment-eval",
+  "title": "Dashboard 3 - Blue-Green Deployment",
+  "tags": ["blue-green", "deployment", "prometheus"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "time": { "from": "now-30m", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Active Production Version",
+      "type": "stat",
+      "gridPos": { "h": 5, "w": 8, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "expr": "app_info", "legendFormat": "{{env_role}} -> {{environment}} v{{version}} ({{git_sha}})", "refId": "A" }],
+      "options": { "textMode": "name", "orientation": "vertical", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "id": 2,
+      "title": "Blue Environment Health",
+      "type": "stat",
+      "gridPos": { "h": 5, "w": 8, "x": 8, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "expr": "app_health_status{environment=\"blue\"}", "legendFormat": "Blue", "refId": "A" }],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [{ "type": "value", "options": { "1": { "text": "HEALTHY", "color": "blue" }, "0": { "text": "DRAINING / DOWN", "color": "red" } } }]
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 3,
+      "title": "Green Environment Health",
+      "type": "stat",
+      "gridPos": { "h": 5, "w": 8, "x": 16, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "expr": "app_health_status{environment=\"green\"}", "legendFormat": "Green", "refId": "A" }],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [{ "type": "value", "options": { "1": { "text": "HEALTHY", "color": "green" }, "0": { "text": "DRAINING / DOWN", "color": "red" } } }]
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 4,
+      "title": "Deployment / Traffic Switch / Rollback Timeline (changes in app_info & up)",
+      "description": "Tracks slot restarts, traffic shifts (rate by slot), and health transitions around deployment and rollback windows.",
+      "type": "timeseries",
+      "gridPos": { "h": 7, "w": 24, "x": 0, "y": 5 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "sum by (slot) (rate(http_requests_total[30s]))", "legendFormat": "Traffic RPS [{{slot}}]", "refId": "A" },
+        { "expr": "changes(app_uptime_seconds[5m])", "legendFormat": "Slot Activity / Restart Signal", "refId": "B" }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Request Errors Around Deployment",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 12 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "expr": "sum by (slot, status_code) (rate(http_errors_total[1m]))", "legendFormat": "[{{slot}}] HTTP {{status_code}}", "refId": "A" }],
+      "fieldConfig": { "defaults": { "unit": "reqps" }, "overrides": [] }
+    },
+    {
+      "id": 6,
+      "title": "Latency Around Deployment (p95 by Slot)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 12 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "histogram_quantile(0.95, sum by (le, slot) (rate(http_request_duration_seconds_bucket[1m])))", "legendFormat": "p95 [{{slot}}]", "refId": "A" },
+        { "expr": "histogram_quantile(0.99, sum by (le, slot) (rate(http_request_duration_seconds_bucket[1m])))", "legendFormat": "p99 [{{slot}}]", "refId": "B" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "s" }, "overrides": [] }
+    }
+  ]
+}

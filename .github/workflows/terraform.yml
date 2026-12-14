@@ -55,6 +55,13 @@ jobs:
           terraform init -backend=false
           terraform validate
 
+      - name: Run Checkov Terraform security scan
+        uses: bridgecrewio/checkov-action@v12
+        with:
+          directory: infrastructure/terraform
+          framework: terraform
+          soft_fail: true
+
   plan:
     name: Terraform Plan
     needs: validate
