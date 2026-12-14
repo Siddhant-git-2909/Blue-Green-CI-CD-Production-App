@@ -174,6 +174,7 @@ flowchart TB
 ### `docs/` — Architecture, Evaluation & Viva Guides
 | File | Purpose |
 | --- | --- |
+| `project-presentation-guide.md` | **Start here for presentation/viva:** step-by-step system explanation, A-to-Z keyword glossary, and 5-minute demo script. |
 | `commands-reference.md` | Complete English commands cheat sheet for local, Docker, testing, AWS, and GitHub CI/CD operations. |
 | `architecture.md` | Component-by-component architecture and design trade-offs (What/Why/Internals/Failures/Limitations). |
 | `deployment-flow.md` | Detailed Blue-Green deployment sequence and CNAME swap mechanics. |
