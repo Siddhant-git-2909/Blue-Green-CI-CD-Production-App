@@ -47,9 +47,14 @@ services:
       GF_SECURITY_ADMIN_USER: "${GF_SECURITY_ADMIN_USER:-admin}"
       GF_SECURITY_ADMIN_PASSWORD: "${GF_SECURITY_ADMIN_PASSWORD:-changeme-local-only}"
       GF_USERS_ALLOW_SIGN_UP: "false"
+      AWS_SDK_LOAD_CONFIG: "1"
+      AWS_REGION: "${AWS_REGION:-us-east-1}"
+      AWS_SHARED_CREDENTIALS_FILE: "/aws/credentials"
+      AWS_CONFIG_FILE: "/aws/config"
     volumes:
       - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - ${USERPROFILE:-.}/.aws:/aws:ro
     depends_on:
       - prometheus
     restart: unless-stopped
