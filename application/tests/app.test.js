@@ -40,6 +40,23 @@ describe('Blue-Green Production Web App', () => {
     assert.match(html, /v2\.4\.0-test/);
     assert.match(html, /GREEN ENVIRONMENT/);
     assert.match(html, /abc1234/);
+    assert.match(html, /Live API Response Inspector/);
+  });
+
+  it('serves legacy classic edition UI on v1 blue slot with fewer features', async () => {
+    await new Promise((resolve) => ctx.server.close(resolve));
+    ctx = await startTestServer({ appVersion: '1.0.0', environmentSlot: 'blue' });
+
+    const homeRes = await fetch(`${ctx.baseUrl}/`);
+    assert.equal(homeRes.status, 200);
+    const html = await homeRes.text();
+    assert.match(html, /Legacy Edition/);
+    assert.match(html, /BLUE ENVIRONMENT/);
+
+    const featuresRes = await fetch(`${ctx.baseUrl}/api/features`);
+    const featuresBody = await featuresRes.json();
+    assert.equal(featuresBody.edition, 'legacy');
+    assert.equal(featuresBody.features.length, 2);
   });
 
   it('returns healthy status from /health', async () => {
