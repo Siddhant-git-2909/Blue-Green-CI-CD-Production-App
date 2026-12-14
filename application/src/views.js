@@ -15,8 +15,8 @@ function getMajorVersion(appVersion) {
 }
 
 /**
- * Legacy UI is served on the initial v1 Blue environment;
- * Green (and v2+ releases) serve the modern feature-rich UI.
+ * Legacy v1 Blue environment serves the basic storefront;
+ * Green (and v2+ releases) serve the upgraded modern storefront.
  */
 function isModernExperience(config) {
   const slot = String(config.environmentSlot || '').toLowerCase();
@@ -31,135 +31,244 @@ function getSlotLabel(environmentSlot) {
   return `${normalized || 'LOCAL'} ENVIRONMENT`;
 }
 
+function getCatalog(modern) {
+  const baseCatalog = [
+    {
+      id: 'ck-101',
+      name: 'AeroBook Pro 14" Laptop',
+      category: 'Laptops',
+      price: 74999,
+      mrp: 89999,
+      rating: 4.8,
+      reviews: 312,
+      badge: 'Bestseller',
+      stock: 14,
+      icon: '💻',
+      description: '16GB RAM, 512GB NVMe SSD, 14-hour battery life for developers.'
+    },
+    {
+      id: 'ck-102',
+      name: 'Pulse ANC Wireless Headphones',
+      category: 'Audio',
+      price: 4999,
+      mrp: 6999,
+      rating: 4.7,
+      reviews: 540,
+      badge: 'Top Rated',
+      stock: 28,
+      icon: '🎧',
+      description: '40dB hybrid active noise cancellation with 45h playback.'
+    },
+    {
+      id: 'ck-103',
+      name: 'KeyCraft Mechanical Keyboard',
+      category: 'Accessories',
+      price: 3299,
+      mrp: 4499,
+      rating: 4.6,
+      reviews: 198,
+      badge: 'Hot Deal',
+      stock: 19,
+      icon: '⌨️',
+      description: 'Hot-swappable tactile switches with compact 75% layout.'
+    },
+    {
+      id: 'ck-104',
+      name: 'ErgoGlide Wireless Mouse',
+      category: 'Accessories',
+      price: 1499,
+      mrp: 2199,
+      rating: 4.5,
+      reviews: 274,
+      badge: 'Value Pick',
+      stock: 42,
+      icon: '🖱️',
+      description: 'Dual-mode Bluetooth + 2.4GHz silent clicks, USB-C rechargeable.'
+    }
+  ];
+
+  if (!modern) {
+    return baseCatalog.map(({ id, name, category, price, icon }) => ({
+      id,
+      name,
+      category,
+      price,
+      icon
+    }));
+  }
+
+  return [
+    ...baseCatalog,
+    {
+      id: 'ck-105',
+      name: 'ChronoFit AMOLED Smartwatch',
+      category: 'Wearables',
+      price: 3999,
+      mrp: 5999,
+      rating: 4.9,
+      reviews: 418,
+      badge: 'New v2',
+      stock: 21,
+      icon: '⌚',
+      description: 'Always-on AMOLED display, SpO2 tracking, and 10-day battery.'
+    },
+    {
+      id: 'ck-106',
+      name: 'DockMaster 8-in-1 USB-C Hub',
+      category: 'Accessories',
+      price: 2199,
+      mrp: 2999,
+      rating: 4.7,
+      reviews: 165,
+      badge: '30% Off',
+      stock: 33,
+      icon: '🔌',
+      description: '4K HDMI, Gigabit Ethernet, 100W PD charging & SD card reader.'
+    }
+  ];
+}
+
 function renderLegacyBluePage(config) {
   const safeVersion = escapeHtml(config.appVersion);
   const safeSha = escapeHtml(config.gitSha);
-  const safeBuildTime = escapeHtml(config.buildTime);
   const safeHost = escapeHtml(os.hostname());
   const safeSlotLabel = escapeHtml(getSlotLabel(config.environmentSlot));
-  const uptime = Number(process.uptime().toFixed(1));
+  const products = getCatalog(false);
+
+  const productCards = products
+    .map(
+      (p) => `
+      <div class="product">
+        <div class="thumb">${p.icon}</div>
+        <h3>${escapeHtml(p.name)}</h3>
+        <div class="cat">${escapeHtml(p.category)}</div>
+        <div class="price">Rs. ${p.price.toLocaleString('en-IN')}</div>
+        <button onclick="addToCart('${escapeHtml(p.name)}', ${p.price})">Add to Cart</button>
+      </div>`
+    )
+    .join('\n');
 
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>v${safeVersion} - ${safeSlotLabel} (Classic Edition)</title>
+  <title>CloudKart v${safeVersion} - ${safeSlotLabel}</title>
   <style>
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: Georgia, "Times New Roman", serif;
-      background: #e2e8f0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: #f1f5f9;
       color: #1e293b;
     }
-    .topbar {
+    header {
       background: #1d4ed8;
       color: #ffffff;
       padding: 14px 24px;
-      border-bottom: 4px solid #1e3a8a;
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 10px;
+      border-bottom: 3px solid #1e3a8a;
     }
-    .topbar strong { font-size: 1.15rem; }
-    .badge {
-      background: #eff6ff;
+    .logo { font-size: 1.25rem; font-weight: bold; }
+    .env-tag {
+      background: #ffffff;
       color: #1e3a8a;
-      padding: 4px 12px;
+      padding: 4px 10px;
       border-radius: 4px;
-      font-family: Arial, sans-serif;
-      font-size: 0.85rem;
+      font-size: 0.8rem;
       font-weight: bold;
     }
-    .wrapper {
-      max-width: 720px;
-      margin: 36px auto;
+    .container { max-width: 900px; margin: 24px auto; padding: 0 16px; }
+    .banner {
+      background: #dbeafe;
+      border: 1px solid #93c5fd;
+      padding: 14px 18px;
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+    .product {
       background: #ffffff;
       border: 1px solid #cbd5e1;
-      padding: 28px 32px;
+      padding: 18px;
+      text-align: center;
     }
-    h1 {
-      margin-top: 0;
-      color: #1e3a8a;
-      font-size: 1.65rem;
-      border-bottom: 2px solid #e2e8f0;
-      padding-bottom: 10px;
-    }
-    .notice {
-      background: #eff6ff;
-      border-left: 4px solid #2563eb;
-      padding: 10px 14px;
-      margin: 16px 0 22px;
-      font-family: Arial, sans-serif;
-      font-size: 0.92rem;
-      color: #1e40af;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-family: Arial, sans-serif;
-      font-size: 0.92rem;
-    }
-    th, td {
-      text-align: left;
-      padding: 10px 12px;
-      border: 1px solid #cbd5e1;
-    }
-    th {
-      background: #f1f5f9;
-      width: 36%;
-      color: #334155;
-    }
-    .features-list {
-      margin: 22px 0;
-      padding-left: 20px;
-      font-family: Arial, sans-serif;
-      line-height: 1.8;
-    }
-    .links {
-      margin-top: 22px;
-      padding-top: 16px;
-      border-top: 1px solid #e2e8f0;
-      font-family: Arial, sans-serif;
+    .thumb { font-size: 2.2rem; margin-bottom: 8px; }
+    .product h3 { margin: 6px 0; font-size: 1.05rem; color: #0f172a; }
+    .cat { font-size: 0.85rem; color: #64748b; margin-bottom: 8px; }
+    .price { font-size: 1.15rem; font-weight: bold; color: #1d4ed8; margin-bottom: 12px; }
+    button {
+      background: #1d4ed8;
+      color: #ffffff;
+      border: none;
+      padding: 8px 16px;
+      cursor: pointer;
       font-size: 0.9rem;
     }
-    .links a {
-      color: #1d4ed8;
-      margin-right: 16px;
+    button:hover { background: #1e40af; }
+    footer {
+      margin-top: 32px;
+      padding: 16px;
+      text-align: center;
+      font-size: 0.82rem;
+      color: #475569;
+      border-top: 1px solid #cbd5e1;
+      background: #e2e8f0;
     }
+    footer a { color: #1d4ed8; margin: 0 8px; }
   </style>
 </head>
 <body>
-  <div class="topbar">
-    <strong>Blue-Green Portal &mdash; Classic v${safeVersion}</strong>
-    <span class="badge">${safeSlotLabel}</span>
-  </div>
-  <div class="wrapper">
-    <h1>Production Web Application (Legacy Edition)</h1>
-    <div class="notice">
-      Running baseline release <strong>v${safeVersion}</strong> on the classic static layout with core endpoints only.
+  <header>
+    <div class="logo">CloudKart Store (Classic v${safeVersion})</div>
+    <div>
+      <span class="env-tag">${safeSlotLabel}</span>
+      <span class="env-tag" id="cart-badge">Cart: 0</span>
     </div>
-    <table>
-      <tr><th>Release Version</th><td>v${safeVersion}</td></tr>
-      <tr><th>Environment Slot</th><td>${safeSlotLabel}</td></tr>
-      <tr><th>Build SHA</th><td><code>${safeSha}</code></td></tr>
-      <tr><th>Build Time</th><td>${safeBuildTime}</td></tr>
-      <tr><th>Instance Hostname</th><td><code>${safeHost}</code></td></tr>
-      <tr><th>Process Uptime</th><td>${uptime}s</td></tr>
-    </table>
-    <ul class="features-list">
-      <li>Basic Static Status Page</li>
-      <li>Core <code>/health</code> and <code>/version</code> Endpoints</li>
-    </ul>
-    <div class="links">
-      <strong>Endpoints:</strong>
-      <a href="/health">/health</a>
-      <a href="/version">/version</a>
+  </header>
+
+  <div class="container">
+    <div class="banner">
+      <div><strong>Welcome to CloudKart v${safeVersion}</strong> &mdash; Basic Catalog (4 items, standard checkout)</div>
+      <div style="font-size:0.85rem;">Total: <strong>Rs. <span id="cart-total">0</span></strong></div>
+    </div>
+
+    <div class="grid">
+      ${productCards}
     </div>
   </div>
+
+  <footer>
+    <span>Release: <strong>v${safeVersion}</strong> | SHA: <code>${safeSha}</code> | Host: <code>${safeHost}</code></span>
+    <br /><br />
+    <a href="/health">/health</a>
+    <a href="/version">/version</a>
+    <a href="/api/products">/api/products</a>
+  </footer>
+
+  <script>
+    let count = 0;
+    let total = 0;
+    function addToCart(name, price) {
+      count += 1;
+      total += price;
+      document.getElementById('cart-badge').textContent = 'Cart: ' + count;
+      document.getElementById('cart-total').textContent = total.toLocaleString('en-IN');
+    }
+  </script>
 </body>
 </html>`;
 }
@@ -168,360 +277,502 @@ function renderModernGreenPage(config) {
   const slot = String(config.environmentSlot || '').toLowerCase();
   const isGreen = slot === 'green';
   const accent = isGreen ? '#10b981' : '#3b82f6';
-  const accentSoft = isGreen ? 'rgba(16, 185, 129, 0.16)' : 'rgba(59, 130, 246, 0.16)';
-  const accentGlow = isGreen ? 'rgba(16, 185, 129, 0.28)' : 'rgba(59, 130, 246, 0.28)';
-  const gradientText = isGreen
-    ? 'linear-gradient(135deg, #34d399 0%, #2dd4bf 100%)'
-    : 'linear-gradient(135deg, #60a5fa 0%, #38bdf8 100%)';
+  const accentDark = isGreen ? '#059669' : '#2563eb';
+  const accentSoft = isGreen ? 'rgba(16, 185, 129, 0.14)' : 'rgba(59, 130, 246, 0.14)';
+  const accentGlow = isGreen ? 'rgba(16, 185, 129, 0.25)' : 'rgba(59, 130, 246, 0.25)';
 
   const safeVersion = escapeHtml(config.appVersion);
   const safeSha = escapeHtml(config.gitSha);
-  const safeBuildTime = escapeHtml(config.buildTime);
   const safeHost = escapeHtml(os.hostname());
-  const safeNode = escapeHtml(process.version);
   const safeSlotLabel = escapeHtml(getSlotLabel(config.environmentSlot));
-  const uptime = Number(process.uptime().toFixed(1));
+  const catalogJson = JSON.stringify(getCatalog(true)).replaceAll('<', '\\u003c');
 
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>v${safeVersion} - ${safeSlotLabel} | Next-Gen Cloud App</title>
+  <title>CloudKart Pro v${safeVersion} - ${safeSlotLabel}</title>
   <style>
     :root {
-      --bg: #070d17;
-      --card: rgba(15, 23, 42, 0.82);
+      --bg: #070d16;
+      --surface: #0f172a;
+      --surface-2: #1e293b;
       --border: rgba(148, 163, 184, 0.18);
       --text: #f8fafc;
       --muted: #94a3b8;
       --accent: ${accent};
+      --accent-dark: ${accentDark};
       --accent-soft: ${accentSoft};
       --accent-glow: ${accentGlow};
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      min-height: 100vh;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
       color: var(--text);
       background:
-        radial-gradient(900px circle at 12% 8%, var(--accent-glow), transparent 45%),
-        radial-gradient(700px circle at 88% 15%, rgba(14, 165, 233, 0.15), transparent 45%),
+        radial-gradient(950px circle at 10% 0%, var(--accent-glow), transparent 45%),
+        radial-gradient(700px circle at 95% 15%, rgba(56, 189, 248, 0.14), transparent 45%),
         var(--bg);
-      padding: 28px 20px 48px;
+      min-height: 100vh;
     }
-    .container { max-width: 1080px; margin: 0 auto; }
-    .nav {
+    .promo-bar {
+      background: linear-gradient(90deg, var(--accent-dark), #0284c7);
+      color: #ffffff;
+      text-align: center;
+      padding: 8px 16px;
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(7, 13, 22, 0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 14px 20px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      flex-wrap: wrap;
       gap: 14px;
-      padding: 16px 22px;
-      border-radius: 16px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      backdrop-filter: blur(12px);
+      flex-wrap: wrap;
     }
-    .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 1.05rem; }
-    .pulse {
-      width: 11px; height: 11px; border-radius: 999px;
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .brand span.dot {
+      width: 10px; height: 10px; border-radius: 999px;
       background: var(--accent);
-      box-shadow: 0 0 0 0 var(--accent-glow);
-      animation: ping 1.8s infinite;
+      box-shadow: 0 0 12px var(--accent);
     }
-    @keyframes ping {
-      0% { box-shadow: 0 0 0 0 var(--accent-glow); }
-      70% { box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
-    }
-    .badges { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-    .pill {
-      padding: 6px 14px;
+    .nav-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .env-pill {
+      padding: 5px 12px;
       border-radius: 999px;
-      font-size: 0.82rem;
-      font-weight: 600;
+      font-size: 0.78rem;
+      font-weight: 700;
       background: var(--accent-soft);
       color: var(--accent);
       border: 1px solid var(--accent);
     }
-    .pill-muted {
-      padding: 6px 12px;
+    .ver-pill {
+      padding: 5px 11px;
       border-radius: 999px;
-      font-size: 0.82rem;
-      background: rgba(148, 163, 184, 0.12);
+      font-size: 0.78rem;
       color: #cbd5e1;
+      background: var(--surface-2);
       border: 1px solid var(--border);
     }
-    .hero {
-      margin-top: 26px;
-      padding: 34px 32px;
-      border-radius: 20px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      display: grid;
-      grid-template-columns: 1.5fr 1fr;
-      gap: 24px;
-      align-items: center;
-    }
-    @media (max-width: 820px) { .hero { grid-template-columns: 1fr; } }
-    .hero h1 {
-      margin: 0 0 10px;
-      font-size: 2.2rem;
-      line-height: 1.15;
-      background: ${gradientText};
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-    .hero p { margin: 0 0 20px; color: var(--muted); line-height: 1.6; }
-    .cta-row { display: flex; gap: 12px; flex-wrap: wrap; }
-    .btn {
+    .cart-btn {
       cursor: pointer;
       border: 1px solid var(--accent);
       background: var(--accent);
-      color: #04130d;
+      color: #03150e;
       font-weight: 700;
-      padding: 10px 18px;
+      padding: 8px 16px;
       border-radius: 10px;
-      font-size: 0.9rem;
-      transition: transform 0.15s ease, opacity 0.15s ease;
+      font-size: 0.88rem;
     }
-    .btn:hover { transform: translateY(-1px); opacity: 0.92; }
-    .btn-ghost {
-      background: rgba(148, 163, 184, 0.1);
-      color: var(--text);
+    .container { max-width: 1160px; margin: 0 auto; padding: 26px 20px 52px; }
+    .hero {
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.95), rgba(30, 41, 59, 0.75));
       border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 32px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 24px;
+      flex-wrap: wrap;
     }
-    .meta-box {
+    .hero h1 { margin: 0 0 8px; font-size: 2rem; }
+    .hero p { margin: 0; color: var(--muted); max-width: 600px; line-height: 1.55; }
+    .hero-stats { display: flex; gap: 14px; flex-wrap: wrap; }
+    .stat-box {
       background: rgba(2, 6, 23, 0.55);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 18px;
-      font-size: 0.88rem;
-      line-height: 1.85;
-      color: #cbd5e1;
+      border-radius: 12px;
+      padding: 12px 16px;
+      min-width: 120px;
     }
-    .meta-box code { color: var(--accent); font-weight: 600; }
-    .kpi-grid {
-      margin-top: 20px;
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 14px;
+    .stat-box strong { display: block; font-size: 1.2rem; color: var(--accent); }
+    .stat-box span { font-size: 0.76rem; color: var(--muted); }
+    .controls {
+      margin: 24px 0 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
     }
-    @media (max-width: 820px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
-    .kpi {
-      background: var(--card);
+    .filters { display: flex; gap: 8px; flex-wrap: wrap; }
+    .chip {
+      cursor: pointer;
+      padding: 7px 14px;
+      border-radius: 999px;
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 16px 18px;
+      background: var(--surface);
+      color: #cbd5e1;
+      font-size: 0.84rem;
+      font-weight: 600;
     }
-    .kpi-label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
-    .kpi-value { margin-top: 6px; font-size: 1.35rem; font-weight: 700; color: var(--text); }
-    .kpi-sub { margin-top: 4px; font-size: 0.8rem; color: var(--accent); }
-    .section-title { margin: 28px 0 14px; font-size: 1.15rem; font-weight: 700; color: #e2e8f0; }
-    .features-grid {
+    .chip.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+    .search-sort { display: flex; gap: 10px; flex-wrap: wrap; }
+    input, select {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 13px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--accent); }
+    .grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 14px;
+      gap: 18px;
     }
-    @media (max-width: 820px) { .features-grid { grid-template-columns: 1fr; } }
-    .feature-card {
-      background: var(--card);
+    @media (max-width: 900px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 18px;
-      transition: border-color 0.2s ease, transform 0.2s ease;
+      border-radius: 16px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.18s ease, border-color 0.18s ease;
     }
-    .feature-card:hover { border-color: var(--accent); transform: translateY(-2px); }
-    .feature-tag {
-      display: inline-block;
+    .card:hover { transform: translateY(-3px); border-color: var(--accent); }
+    .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .badge {
       font-size: 0.72rem;
       font-weight: 700;
       padding: 3px 9px;
       border-radius: 999px;
       background: var(--accent-soft);
       color: var(--accent);
-      margin-bottom: 10px;
     }
-    .feature-card h3 { margin: 0 0 6px; font-size: 1rem; }
-    .feature-card p { margin: 0; font-size: 0.86rem; color: var(--muted); line-height: 1.55; }
-    .inspector {
-      margin-top: 22px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 20px;
+    .rating { font-size: 0.82rem; color: #fbbf24; font-weight: 600; }
+    .icon-wrap {
+      height: 110px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(30, 41, 59, 0.9), rgba(15, 23, 42, 0.95));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 3.1rem;
+      margin-bottom: 14px;
     }
-    .inspector-bar {
+    .card h3 { margin: 0 0 6px; font-size: 1.06rem; }
+    .desc { margin: 0 0 14px; font-size: 0.84rem; color: var(--muted); line-height: 1.45; }
+    .price-row { display: flex; align-items: baseline; gap: 8px; margin-bottom: 14px; }
+    .price { font-size: 1.25rem; font-weight: 800; color: var(--text); }
+    .mrp { font-size: 0.86rem; color: var(--muted); text-decoration: line-through; }
+    .off { font-size: 0.8rem; font-weight: 700; color: var(--accent); }
+    .add-btn {
+      width: 100%;
+      cursor: pointer;
+      padding: 10px;
+      border-radius: 10px;
+      border: none;
+      background: var(--accent);
+      color: #03150e;
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+    .add-btn:hover { opacity: 0.92; }
+    .drawer-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.72);
+      z-index: 40;
+      justify-content: flex-end;
+    }
+    .drawer-backdrop.open { display: flex; }
+    .drawer {
+      width: 100%;
+      max-width: 390px;
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 100%;
+    }
+    .cart-items { flex: 1; overflow-y: auto; margin: 14px 0; }
+    .cart-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.88rem;
+    }
+    .qty-btn {
+      cursor: pointer;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-weight: 700;
+    }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--accent);
+      color: #03150e;
+      padding: 12px 18px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      display: none;
+      z-index: 50;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+    }
+    footer {
+      max-width: 1160px;
+      margin: 24px auto 0;
+      padding: 18px 20px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
       flex-wrap: wrap;
       gap: 10px;
-      margin-bottom: 12px;
+      font-size: 0.8rem;
+      color: var(--muted);
     }
-    .tab-row { display: flex; gap: 8px; flex-wrap: wrap; }
-    .tab-btn {
-      cursor: pointer;
-      padding: 6px 12px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: rgba(15, 23, 42, 0.9);
-      color: #cbd5e1;
-      font-size: 0.84rem;
-      font-weight: 600;
-    }
-    .tab-btn.active { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
-    pre {
-      margin: 0;
-      padding: 14px;
-      border-radius: 10px;
-      background: #020617;
-      border: 1px solid var(--border);
-      color: #a7f3d0;
-      font-size: 0.82rem;
-      overflow-x: auto;
-      max-height: 240px;
-    }
+    footer a { color: var(--accent); text-decoration: none; margin-left: 12px; }
   </style>
 </head>
 <body>
-  <div class="container">
-    <nav class="nav">
-      <div class="brand">
-        <span class="pulse"></span>
-        <span>Blue-Green Cloud Platform</span>
-      </div>
-      <div class="badges">
-        <span class="pill">${safeSlotLabel}</span>
-        <span class="pill-muted">v${safeVersion}</span>
-        <span class="pill-muted">SHA: ${safeSha}</span>
-      </div>
-    </nav>
+  <div class="promo-bar">Next-Gen Storefront v${safeVersion} Live &mdash; Flash Deals Up to 33% Off + Express Checkout</div>
 
+  <header>
+    <div class="nav-inner">
+      <div class="brand"><span class="dot"></span> CloudKart Pro</div>
+      <div class="nav-right">
+        <span class="env-pill">${safeSlotLabel}</span>
+        <span class="ver-pill">v${safeVersion} &bull; ${safeSha}</span>
+        <button class="cart-btn" onclick="toggleCart(true)">Cart (<span id="cart-count">0</span>)</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
     <section class="hero">
       <div>
-        <h1>Next-Gen Production Release v${safeVersion}</h1>
+        <h1>Upgrade Your Tech Setup</h1>
         <p>
-          Deployed via automated GitHub Actions CI/CD + IAM OIDC onto AWS Elastic Beanstalk with pre-swap smoke validation, Prometheus telemetry, and instant CNAME rollback.
+          Explore our upgraded CloudKart Pro v${safeVersion} storefront featuring live search, smart category filters, discount pricing, and instant slide-out checkout &mdash; deployed with zero downtime via Blue-Green CI/CD.
         </p>
-        <div class="cta-row">
-          <button class="btn" onclick="runLiveProbe()">Run Live Health Probe</button>
-          <a class="btn btn-ghost" href="/api/features" style="text-decoration:none;">JSON Features API</a>
-          <a class="btn btn-ghost" href="/metrics" style="text-decoration:none;">Prometheus /metrics</a>
+      </div>
+      <div class="hero-stats">
+        <div class="stat-box"><strong>6</strong><span>Pro Products</span></div>
+        <div class="stat-box"><strong>4.8 ★</strong><span>Avg Rating</span></div>
+        <div class="stat-box"><strong>99.9%</strong><span>Health OK</span></div>
+      </div>
+    </section>
+
+    <section class="controls">
+      <div class="filters" id="category-filters"></div>
+      <div class="search-sort">
+        <input type="text" id="search-input" placeholder="Search gadgets..." oninput="renderProducts()" />
+        <select id="sort-select" onchange="renderProducts()">
+          <option value="featured">Sort: Featured</option>
+          <option value="price-asc">Price: Low to High</option>
+          <option value="price-desc">Price: High to Low</option>
+          <option value="rating">Top Rated</option>
+        </select>
+      </div>
+    </section>
+
+    <section class="grid" id="product-grid"></section>
+  </main>
+
+  <footer>
+    <div>Release <strong>v${safeVersion}</strong> &bull; Build <code>${safeSha}</code> &bull; Host <code>${safeHost}</code></div>
+    <div>
+      <a href="/health">/health</a>
+      <a href="/version">/version</a>
+      <a href="/api/products">/api/products</a>
+      <a href="/metrics">/metrics</a>
+    </div>
+  </footer>
+
+  <div class="drawer-backdrop" id="cart-backdrop" onclick="if(event.target===this)toggleCart(false)">
+    <div class="drawer">
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <h2 style="margin:0;font-size:1.2rem;">Your Cart</h2>
+          <button class="qty-btn" onclick="toggleCart(false)">Close</button>
         </div>
+        <div class="cart-items" id="cart-items"></div>
       </div>
-      <div class="meta-box">
-        <div><strong>Active Slot:</strong> <code>${safeSlotLabel}</code></div>
-        <div><strong>Version:</strong> <code>v${safeVersion}</code></div>
-        <div><strong>Git Commit:</strong> <code>${safeSha}</code></div>
-        <div><strong>Build Time:</strong> ${safeBuildTime}</div>
-        <div><strong>Instance Host:</strong> <code>${safeHost}</code></div>
-        <div><strong>Runtime:</strong> ${safeNode}</div>
-      </div>
-    </section>
-
-    <section class="kpi-grid">
-      <div class="kpi">
-        <div class="kpi-label">Health Status</div>
-        <div class="kpi-value" id="kpi-health">HEALTHY</div>
-        <div class="kpi-sub" id="kpi-latency">Probe ready</div>
-      </div>
-      <div class="kpi">
-        <div class="kpi-label">Active Release</div>
-        <div class="kpi-value">v${safeVersion}</div>
-        <div class="kpi-sub">Build ${safeSha}</div>
-      </div>
-      <div class="kpi">
-        <div class="kpi-label">Server Uptime</div>
-        <div class="kpi-value" id="kpi-uptime">${uptime}s</div>
-        <div class="kpi-sub">Zero-downtime CNAME ready</div>
-      </div>
-      <div class="kpi">
-        <div class="kpi-label">Observability</div>
-        <div class="kpi-value">Prometheus</div>
-        <div class="kpi-sub">+ CloudWatch Alarms</div>
-      </div>
-    </section>
-
-    <div class="section-title">New Capabilities in Next-Gen Edition</div>
-    <section class="features-grid">
-      <div class="feature-card">
-        <span class="feature-tag">ZERO-TOUCH CD</span>
-        <h3>Automated Blue-Green Swap</h3>
-        <p>Deploys to the inactive Elastic Beanstalk slot, verifies health, and promotes via CNAME swap.</p>
-      </div>
-      <div class="feature-card">
-        <span class="feature-tag">INTERACTIVE</span>
-        <h3>Live Telemetry Inspector</h3>
-        <p>Test <code>/health</code>, <code>/version</code>, <code>/api/info</code>, and <code>/api/features</code> live from the dashboard.</p>
-      </div>
-      <div class="feature-card">
-        <span class="feature-tag">OBSERVABILITY</span>
-        <h3>Prometheus Instrumentation</h3>
-        <p>Exports HTTP counters, error rates, and p50/p95/p99 latency histograms via <code>prom-client</code>.</p>
-      </div>
-      <div class="feature-card">
-        <span class="feature-tag">RESILIENCE</span>
-        <h3>Graceful ALB Draining</h3>
-        <p>Handles <code>SIGTERM</code> by returning 503 on <code>/health</code> so the ALB drains active requests cleanly.</p>
-      </div>
-      <div class="feature-card">
-        <span class="feature-tag">SECURITY</span>
-        <h3>Passwordless IAM OIDC</h3>
-        <p>Uses short-lived STS tokens via GitHub OIDC instead of long-lived static AWS access keys.</p>
-      </div>
-      <div class="feature-card">
-        <span class="feature-tag">SAFETY</span>
-        <h3>Instant Auto-Rollback</h3>
-        <p>Retains the previous slot warm and automatically reverts CNAMEs if post-swap smoke tests fail.</p>
-      </div>
-    </section>
-
-    <section class="inspector">
-      <div class="inspector-bar">
-        <strong>Live API Response Inspector</strong>
-        <div class="tab-row">
-          <button class="tab-btn active" onclick="inspectEndpoint('/health', this)">/health</button>
-          <button class="tab-btn" onclick="inspectEndpoint('/version', this)">/version</button>
-          <button class="tab-btn" onclick="inspectEndpoint('/api/info', this)">/api/info</button>
-          <button class="tab-btn" onclick="inspectEndpoint('/api/features', this)">/api/features</button>
+      <div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:12px;font-weight:700;font-size:1.05rem;">
+          <span>Total Payable</span>
+          <span id="cart-total">Rs. 0</span>
         </div>
+        <button class="add-btn" onclick="placeOrder()">Place Express Order</button>
       </div>
-      <pre id="inspector-output">Loading /health...</pre>
-    </section>
+    </div>
   </div>
 
+  <div class="toast" id="toast"></div>
+
   <script>
-    async function inspectEndpoint(path, btn) {
-      if (btn) {
-        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
+    const PRODUCTS = ${catalogJson};
+    const CATEGORIES = ['All', 'Laptops', 'Audio', 'Accessories', 'Wearables'];
+    let activeCategory = 'All';
+    const cart = new Map();
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      setTimeout(() => { el.style.display = 'none'; }, 2800);
+    }
+
+    function renderFilters() {
+      const container = document.getElementById('category-filters');
+      container.innerHTML = CATEGORIES.map(cat =>
+        '<button class="chip ' + (cat === activeCategory ? 'active' : '') + '" onclick="setCategory(\\'' + cat + '\\')">' + cat + '</button>'
+      ).join('');
+    }
+
+    function setCategory(cat) {
+      activeCategory = cat;
+      renderFilters();
+      renderProducts();
+    }
+
+    function renderProducts() {
+      const q = document.getElementById('search-input').value.trim().toLowerCase();
+      const sort = document.getElementById('sort-select').value;
+      let list = PRODUCTS.filter(p =>
+        (activeCategory === 'All' || p.category === activeCategory) &&
+        (p.name.toLowerCase().includes(q) || p.description.toLowerCase().includes(q))
+      );
+      if (sort === 'price-asc') list.sort((a, b) => a.price - b.price);
+      if (sort === 'price-desc') list.sort((a, b) => b.price - a.price);
+      if (sort === 'rating') list.sort((a, b) => b.rating - a.rating);
+
+      const grid = document.getElementById('product-grid');
+      if (list.length === 0) {
+        grid.innerHTML = '<div style="color:#94a3b8;padding:24px;">No matching products found.</div>';
+        return;
       }
-      const out = document.getElementById('inspector-output');
-      const start = performance.now();
+
+      grid.innerHTML = list.map(p => {
+        const discount = Math.round((1 - p.price / p.mrp) * 100);
+        return '<article class="card">' +
+          '<div>' +
+            '<div class="card-top"><span class="badge">' + p.badge + '</span><span class="rating">★ ' + p.rating + ' (' + p.reviews + ')</span></div>' +
+            '<div class="icon-wrap">' + p.icon + '</div>' +
+            '<h3>' + p.name + '</h3>' +
+            '<p class="desc">' + p.description + '</p>' +
+          '</div>' +
+          '<div>' +
+            '<div class="price-row"><span class="price">Rs. ' + p.price.toLocaleString('en-IN') + '</span><span class="mrp">Rs. ' + p.mrp.toLocaleString('en-IN') + '</span><span class="off">' + discount + '% OFF</span></div>' +
+            '<button class="add-btn" onclick="addToCart(\\'' + p.id + '\\')">Add to Cart</button>' +
+          '</div>' +
+        '</article>';
+      }).join('');
+    }
+
+    function addToCart(id) {
+      const product = PRODUCTS.find(p => p.id === id);
+      if (!product) return;
+      const existing = cart.get(id) || { product, qty: 0 };
+      existing.qty += 1;
+      cart.set(id, existing);
+      updateCartUI();
+      showToast('Added ' + product.name + ' to cart');
+    }
+
+    function changeQty(id, delta) {
+      const item = cart.get(id);
+      if (!item) return;
+      item.qty += delta;
+      if (item.qty <= 0) cart.delete(id);
+      updateCartUI();
+    }
+
+    function updateCartUI() {
+      let totalQty = 0;
+      let totalAmt = 0;
+      const rows = [];
+      for (const [id, item] of cart.entries()) {
+        totalQty += item.qty;
+        totalAmt += item.product.price * item.qty;
+        rows.push(
+          '<div class="cart-row">' +
+            '<div><strong>' + item.product.name + '</strong><div style="color:#94a3b8;font-size:0.8rem;">Rs. ' + item.product.price.toLocaleString('en-IN') + ' each</div></div>' +
+            '<div style="display:flex;align-items:center;gap:6px;">' +
+              '<button class="qty-btn" onclick="changeQty(\\'' + id + '\\', -1)">-</button>' +
+              '<span>' + item.qty + '</span>' +
+              '<button class="qty-btn" onclick="changeQty(\\'' + id + '\\', 1)">+</button>' +
+            '</div>' +
+          '</div>'
+        );
+      }
+      document.getElementById('cart-count').textContent = String(totalQty);
+      document.getElementById('cart-total').textContent = 'Rs. ' + totalAmt.toLocaleString('en-IN');
+      document.getElementById('cart-items').innerHTML = rows.length ? rows.join('') : '<p style="color:#94a3b8;">Your cart is empty.</p>';
+    }
+
+    function toggleCart(open) {
+      document.getElementById('cart-backdrop').classList.toggle('open', open);
+    }
+
+    async function placeOrder() {
+      if (cart.size === 0) {
+        showToast('Add at least one item first');
+        return;
+      }
+      const items = Array.from(cart.values()).map(i => ({ id: i.product.id, qty: i.qty }));
       try {
-        const res = await fetch(path);
-        const ms = (performance.now() - start).toFixed(1);
+        const res = await fetch('/api/checkout', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ items })
+        });
         const data = await res.json();
-        out.textContent = 'HTTP ' + res.status + ' (' + ms + ' ms)\\n\\n' + JSON.stringify(data, null, 2);
-        if (path === '/health' && data.uptimeSeconds !== undefined) {
-          document.getElementById('kpi-uptime').textContent = data.uptimeSeconds + 's';
-          document.getElementById('kpi-health').textContent = String(data.status || 'healthy').toUpperCase();
-          document.getElementById('kpi-latency').textContent = 'Last probe: ' + ms + ' ms';
-        }
+        cart.clear();
+        updateCartUI();
+        toggleCart(false);
+        showToast('Order ' + data.orderId + ' confirmed! (Rs. ' + data.totalAmount.toLocaleString('en-IN') + ')');
       } catch (err) {
-        out.textContent = 'Error fetching ' + path + ': ' + err.message;
+        showToast('Checkout error: ' + err.message);
       }
     }
 
-    async function runLiveProbe() {
-      const firstBtn = document.querySelector('.tab-btn');
-      await inspectEndpoint('/health', firstBtn);
-    }
-
-    inspectEndpoint('/health', document.querySelector('.tab-btn'));
+    renderFilters();
+    renderProducts();
+    updateCartUI();
   </script>
 </body>
 </html>`;
@@ -534,6 +785,7 @@ function renderHomePage(config) {
 }
 
 module.exports = {
+  getCatalog,
   isModernExperience,
   renderHomePage
 };

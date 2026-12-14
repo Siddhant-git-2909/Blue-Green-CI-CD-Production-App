@@ -3,7 +3,7 @@ const express = require('express');
 const os = require('os');
 const { getConfig } = require('./config');
 const { createMetricsRegistry } = require('./metrics');
-const { isModernExperience, renderHomePage } = require('./views');
+const { getCatalog, isModernExperience, renderHomePage } = require('./views');
 
 function isAuthorizedForMetrics(req, expectedToken) {
   if (!expectedToken) {
@@ -34,6 +34,7 @@ function createApp(overrides = {}) {
 
   app.disable('x-powered-by');
   app.set('trust proxy', true);
+  app.use(express.json());
 
   // Structured request logging + Prometheus instrumentation
   app.use((req, res, next) => {
@@ -191,6 +192,50 @@ function createApp(overrides = {}) {
       environment: config.environmentSlot,
       edition: modern ? 'next-gen' : 'legacy',
       features
+    });
+  });
+
+  app.get('/api/products', (req, res) => {
+    const modern = isModernExperience(config);
+    const products = getCatalog(modern);
+    res.status(200).json({
+      version: config.appVersion,
+      environment: config.environmentSlot,
+      edition: modern ? 'next-gen' : 'legacy',
+      count: products.length,
+      products
+    });
+  });
+
+  app.post('/api/checkout', (req, res) => {
+    const modern = isModernExperience(config);
+    const catalog = getCatalog(modern);
+    const catalogMap = new Map(catalog.map((p) => [p.id, p]));
+    const items = Array.isArray(req.body?.items) ? req.body.items : [];
+
+    let totalAmount = 0;
+    let totalItems = 0;
+    for (const item of items) {
+      const product = catalogMap.get(item?.id);
+      const qty = Number.isInteger(item?.qty) && item.qty > 0 ? item.qty : 0;
+      if (product && qty > 0) {
+        totalAmount += product.price * qty;
+        totalItems += qty;
+      }
+    }
+
+    if (totalItems === 0) {
+      res.status(400).json({ error: 'Cart must contain valid catalog items' });
+      return;
+    }
+
+    res.status(201).json({
+      orderId: `ORD-${crypto.randomBytes(3).toString('hex').toUpperCase()}`,
+      status: 'confirmed',
+      totalItems,
+      totalAmount,
+      servedBy: config.environmentSlot,
+      version: config.appVersion
     });
   });
 
