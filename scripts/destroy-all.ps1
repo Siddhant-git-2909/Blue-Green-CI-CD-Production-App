@@ -67,6 +67,11 @@ try {
     Write-Host "=== Running terraform destroy in environments/prod ===" -ForegroundColor Cyan
     terraform destroy -auto-approve "-input=false"
     if ($LASTEXITCODE -ne 0) { throw "terraform destroy failed." }
+
+    $awsTargetsPath = Join-Path $RootDir "monitoring\prometheus\targets\aws-eb.json"
+    if (Test-Path $awsTargetsPath) {
+        Remove-Item $awsTargetsPath -Force -ErrorAction SilentlyContinue
+    }
     Write-Host "[SUCCESS] Production Blue-Green AWS resources destroyed." -ForegroundColor Green
 } finally {
     Pop-Location

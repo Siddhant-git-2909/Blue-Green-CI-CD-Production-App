@@ -5,7 +5,7 @@
   "tags": ["blue-green", "nodejs", "prometheus"],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "refresh": "5s",
   "time": {
     "from": "now-15m",
@@ -20,7 +20,7 @@
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [
         {
-          "expr": "app_health_status",
+          "expr": "min(app_health_status)",
           "legendFormat": "Health",
           "refId": "A"
         }
@@ -36,13 +36,13 @@
     },
     {
       "id": 2,
-      "title": "Application Uptime (seconds)",
+      "title": "Max Instance Uptime (seconds)",
       "type": "stat",
       "gridPos": { "h": 4, "w": 6, "x": 6, "y": 0 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [
         {
-          "expr": "app_uptime_seconds",
+          "expr": "max(app_uptime_seconds)",
           "legendFormat": "Uptime",
           "refId": "A"
         }
@@ -96,14 +96,14 @@
     },
     {
       "id": 5,
-      "title": "HTTP Request Rate by Route (req/s)",
+      "title": "HTTP Request Rate by Route & Slot (req/s)",
       "type": "timeseries",
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [
         {
-          "expr": "sum by (route, method) (rate(http_requests_total[1m]))",
-          "legendFormat": "{{method}} {{route}}",
+          "expr": "sum by (env_role, method, route) (rate(http_requests_total[1m]))",
+          "legendFormat": "[{{env_role}}] {{method}} {{route}}",
           "refId": "A"
         }
       ],
@@ -120,8 +120,8 @@
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [
         {
-          "expr": "sum by (status_code) (rate(http_requests_total[1m]))",
-          "legendFormat": "HTTP {{status_code}}",
+          "expr": "sum by (env_role, status_code) (rate(http_requests_total[1m]))",
+          "legendFormat": "[{{env_role}}] HTTP {{status_code}}",
           "refId": "A"
         }
       ],
@@ -134,7 +134,7 @@
       "id": 7,
       "title": "Request Latency Percentiles (p50 / p95 / p99)",
       "type": "timeseries",
-      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 12 },
+      "gridPos": { "h": 8, "w": 14, "x": 0, "y": 12 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [
         {
@@ -155,6 +155,33 @@
       ],
       "fieldConfig": {
         "defaults": { "unit": "s" },
+        "overrides": []
+      }
+    },
+    {
+      "id": 8,
+      "title": "Active Targets & Deployed Versions",
+      "type": "stat",
+      "gridPos": { "h": 8, "w": 10, "x": 14, "y": 12 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "expr": "app_info",
+          "legendFormat": "{{env_role}} ({{environment}}) v{{version}} [{{git_sha}}]",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "orientation": "horizontal",
+        "textMode": "name"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            { "type": "value", "options": { "1": { "text": "UP", "color": "green" } } }
+          ]
+        },
         "overrides": []
       }
     }

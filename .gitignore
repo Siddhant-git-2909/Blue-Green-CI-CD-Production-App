@@ -30,6 +30,7 @@ build/
 *.zip
 !**/testdata/*.zip
 application/version.json
+monitoring/prometheus/targets/*.json
 
 # Environment & secrets
 .env

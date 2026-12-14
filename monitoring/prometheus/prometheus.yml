@@ -16,3 +16,12 @@ scrape_configs:
       - targets: ["app:8080"]
         labels:
           service: "bluegreen-production-app"
+          env_role: "local"
+
+  - job_name: "aws-elastic-beanstalk"
+    metrics_path: /metrics
+    scrape_interval: 10s
+    file_sd_configs:
+      - files:
+          - /etc/prometheus/targets/*.json
+        refresh_interval: 15s

@@ -324,6 +324,25 @@ $ebAppName = $tfOut.application_name.value
 $prodUrl = $tfOut.initial_production_url.value
 $stagingUrl = $tfOut.initial_staging_url.value
 
+# Register live AWS Elastic Beanstalk URLs for local Prometheus + Grafana scraping
+$promTargetsDir = Join-Path $RootDir "monitoring\prometheus\targets"
+New-Item -ItemType Directory -Force -Path $promTargetsDir | Out-Null
+$prodHost = ($prodUrl -replace '^https?://', '').TrimEnd('/') + ":80"
+$stagingHost = ($stagingUrl -replace '^https?://', '').TrimEnd('/') + ":80"
+$awsTargets = @(
+    @{
+        targets = @($prodHost)
+        labels  = @{ service = "bluegreen-production-app"; env_role = "aws-production" }
+    },
+    @{
+        targets = @($stagingHost)
+        labels  = @{ service = "bluegreen-production-app"; env_role = "aws-staging" }
+    }
+)
+$awsTargetsPath = Join-Path $promTargetsDir "aws-eb.json"
+Write-Utf8NoBom -Path $awsTargetsPath -Content (($awsTargets | ConvertTo-Json -Depth 4) + "`n")
+Write-Host "Updated Prometheus live AWS targets at $awsTargetsPath" -ForegroundColor Green
+
 Write-Host "`n=== 7. Configuring GitHub Repository Variables & Environments ===" -ForegroundColor Cyan
 if ([string]::IsNullOrWhiteSpace($GitHubToken)) {
     Write-Host "Optional: Provide a GitHub Personal Access Token (repo + admin/actions scope) to auto-configure GitHub Variables & Environments," -ForegroundColor Yellow
